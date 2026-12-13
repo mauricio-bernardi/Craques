@@ -10,12 +10,12 @@ const CARDS = [
     ['Inversão de Rotas', 'Jogue na rota da sua linha com os campeões da rota trocada.'],
     ['Todos de TP', 'Todos devem usar Teleporte.'],
     ['Sem Flash', 'Todos jogam sem Flash.'],
-    ['Guerra de Classes', '{time1}: só {classe1}. {time2}: só {classe2}.'],
+    ['Guerra de Classes', '{time1} → {classe1}\n{time2} → {classe2}'],
     ['Só Campeãs', 'Só pode campeão feminino.'],
     ['Só Yordles', 'Só pode campeão yordle.'],
     ['Espelho', 'Os dois times recebem os mesmos campeões.'],
     ['Melee', 'Só campeões corpo a corpo.'],
-    ['Um Só Povo', '{time1}: só {regiao1}. {time2}: só {regiao2}.'],
+    ['Um Só Povo', '{time1} → {regiao1}\n{time2} → {regiao2}'],
     ['Pé no Chão', 'Ninguém compra botas.'],
     ['Feitiço Maluco', 'Feitiços sorteados: veja ao lado de cada lane.'],
     ['Negros e Gays', 'Só pode campeão negro ou gay.'],
@@ -356,7 +356,7 @@ function saveCard() {
             opened: board.contains('opened'),
             card: activeCard,
             title: $('cardName').textContent,
-            rule: $('cardRule').textContent,
+            rule: $('cardRule').dataset.text,
             last,
             selected: selected.map(s => [...s]),
             registered
@@ -372,7 +372,7 @@ function restoreCard() {
         if (s?.last && JSON.stringify(s.teams) === JSON.stringify(playerTeams)) {
             activeCard = s.card;
             $('cardName').textContent = s.title;
-            $('cardRule').textContent = s.rule;
+            setRule(s.rule || '');
             $('board').classList.toggle('veiled', s.veiled);
             $('board').classList.toggle('opened', s.opened);
             last = s.last;
@@ -387,10 +387,21 @@ function restoreCard() {
     saveCard();
 }
 
+// Uma linha por bloco; "## " marca o título pequeno de cada parte da Carta Dupla.
+function setRule(text) {
+    $('cardRule').dataset.text = text;
+    $('cardRule').replaceChildren(...text.split('\n').map(line => {
+        const el = document.createElement('span');
+        el.className = line.startsWith('## ') ? 'rule-label' : 'rule-line';
+        el.textContent = line.replace(/^## /, '');
+        return el;
+    }));
+}
+
 // Texto da cartinha e das lanes para o botão "Copiar resultado".
 function cardSummary() {
     if (!activeCard) return '';
-    return `CARTINHA: ${$('cardName').textContent}\n${$('cardRule').textContent}\n\n`;
+    return `CARTINHA: ${$('cardName').textContent}\n${$('cardRule').dataset.text.replace(/## /g, '')}\n\n`;
 }
 
 function laneNote(team, r) {
@@ -430,7 +441,7 @@ function applyCard() {
     clearCard();
     $('cardName').textContent = title;
     const rule = cardText(effect, classes, regions) + (letters.length ? ` Letras: ${letters.join(', ')}.` : '');
-    $('cardRule').textContent = double ? `${name}: ${rule}\n+ ${extra[0]}: ${extra[1]}` : rule;
+    setRule(double ? `## ${name}\n${rule}\n## + Regra extra\n${extra[1]}` : rule);
     activeCard = { name, classes, letters, regions };
     // Inversão de Rotas: sorteia a rota em que cada jogador vai jogar.
     if (name === 'Inversão de Rotas') activeCard.roles = playerTeams.map(team => shuffle(team));
