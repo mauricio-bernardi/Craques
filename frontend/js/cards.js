@@ -403,14 +403,14 @@ function laneNote(team, r) {
 function rainWarmog() {
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
-    for (let i = 0; i < 200; i++) {
+    for (let i = 0; i < 800; i++) {
         const img = new Image();
-        const size = 28 + Math.random() * 44;
+        const size = 22 + Math.random() * 34;
         img.src = 'img/warmog.jpg';
         img.alt = '';
         img.className = 'warmog-drop';
         img.style.cssText = `left:${Math.random() * 95}vw;width:${size}px;height:${size}px;` +
-            `animation-delay:${Math.random() * 3}s;animation-duration:${1.8 + Math.random() * 1.5}s`;
+            `animation-delay:${Math.random() * 4}s;animation-duration:${1.8 + Math.random() * 1.5}s`;
         img.addEventListener('animationend', () => img.remove());
         document.body.append(img);
     }
