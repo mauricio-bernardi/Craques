@@ -7,6 +7,8 @@ let selected = [new Set(), new Set()]; // campeões jogados por time (qualquer r
 let registered = false;
 
 function draw() {
+    if (drawForCard()) return;
+
     try {
         const source = sourcePools();
 

@@ -1,0 +1,164 @@
+// Cartinha: aparece depois que os times são definidos. No "Soltar a cartinha",
+// a imagem e o botão somem e a cartinha sorteada aparece no mesmo espaço.
+
+// As cartinhas: nome e efeito (vale para os dois times). Edite à vontade.
+// Nomes inspirados nas cartas do CBLOW (cblow.xyz), de YoDa e Bronziocre.
+const CARDS = [
+    ['ABCDraft', 'Só campeões com as iniciais sorteadas.'],
+    ['Draft Invertido', 'Cada time monta a composição do outro.'],
+    ['Inimigo da Natureza', 'Proibido fazer dragões.'],
+    ['Invasão de Yuumi', 'O suporte joga de Yuumi.'],
+    ['Modo Auto-Fill', 'Rotas sorteadas.'],
+    ['Inversão de Rotas', 'TOP troca com ADC e MID com SUP.'],
+    ['Todos de TP', 'Todos devem usar Teleporte.'],
+    ['Sem Flash', 'Todos jogam sem Flash.'],
+    ['Guerra de Classes', '{time1}: só {classe1}. {time2}: só {classe2}.'],
+    ['Só Campeãs', 'Só pode campeão feminino.']
+];
+
+// Classes da "Guerra de Classes": cada time sorteia a sua, e pode repetir.
+const CARD_CLASSES = ['Tanque', 'ADC', 'Suporte', 'Jungler', 'Lutador', 'Mago'];
+
+function cardText(effect, picked) {
+    const pick = () => CARD_CLASSES[Math.floor(Math.random() * CARD_CLASSES.length)];
+    const values = { time1: teamTitle(0), time2: teamTitle(1), classe1: pick(), classe2: pick() };
+    if (picked) picked.push(values.classe1, values.classe2);
+
+    return effect.replace(/\{(\w+)\}/g, (_, key) => values[key]);
+}
+
+// ---------- Sorteio de campeões respeitando a cartinha ----------
+let activeCard = null; // { name, classes: [time1, time2], letters }
+
+// Listas feitas à mão: confira e edite à vontade.
+const FEMALE = ['Ahri', 'Akali', 'Ambessa', 'Anivia', 'Annie', 'Ashe', 'Aurora', "Bel'Veth", 'Briar',
+    'Caitlyn', 'Camille', 'Cassiopeia', 'Diana', 'Elise', 'Evelynn', 'Fiora', 'Gwen', 'Illaoi', 'Irelia',
+    'Janna', 'Jinx', "Kai'Sa", 'Kalista', 'Karma', 'Katarina', 'Kayle', 'LeBlanc', 'Leona', 'Lillia',
+    'Lissandra', 'Lulu', 'Lux', 'Mel', 'Miss Fortune', 'Morgana', 'Naafiri', 'Nami', 'Neeko', 'Nidalee',
+    'Nilah', 'Orianna', 'Poppy', 'Qiyana', 'Quinn', "Rek'Sai", 'Rell', 'Renata Glasc', 'Riven', 'Samira',
+    'Sejuani', 'Senna', 'Seraphine', 'Shyvana', 'Sivir', 'Sona', 'Soraka', 'Syndra', 'Taliyah', 'Tristana',
+    'Vayne', 'Vex', 'Vi', 'Xayah', 'Yunara', 'Yuumi', 'Zeri', 'Zoe', 'Zyra'];
+
+// Classes vêm dos dados oficiais da Riot (precisa de internet). "Jungler" usa a lista da rota JG.
+const CLASS_TAGS = { Tanque: 'Tank', ADC: 'Marksman', Suporte: 'Support', Lutador: 'Fighter', Mago: 'Mage' };
+let champTags = null;
+
+async function loadTags() {
+    if (champTags) return;
+    const base = 'https://ddragon.leagueoflegends.com';
+    const [version] = await (await fetch(base + '/api/versions.json')).json();
+    const { data } = await (await fetch(`${base}/cdn/${version}/data/pt_BR/champion.json`)).json();
+    champTags = new Map(Object.values(data).map(c => [searchKey(c.id), c.tags]));
+}
+
+function classFilter(cls) {
+    if (cls === 'Jungler') {
+        const jungle = new Set(sourcePools().JG.map(norm));
+        return n => jungle.has(norm(n));
+    }
+    return n => (champTags.get(searchKey(ddId(n))) || []).includes(CLASS_TAGS[cls]);
+}
+
+// Letras sorteadas do ABCDraft: junta iniciais até haver pelo menos 40 campeões.
+function drawLetters() {
+    const names = [...new Set(Object.values(sourcePools()).flat())].filter(n => !blocked.has(norm(n)));
+    const letters = [];
+    for (const l of shuffle([...new Set(names.map(n => n[0]))])) {
+        letters.push(l);
+        if (names.filter(n => letters.includes(n[0])).length >= 40) break;
+    }
+    return letters.sort();
+}
+
+// Monta os times segundo a cartinha. Devolve false se ela não muda os campeões.
+function drawForCard() {
+    if (!activeCard) return false;
+
+    const { name, classes, letters } = activeCard;
+    const source = sourcePools();
+    const all = [...new Set(Object.values(source).flat())];
+    const filters = [];
+
+    if (name === 'Guerra de Classes') {
+        if (!champTags && classes.some(c => c !== 'Jungler')) {
+            notify('⚠️ Não consegui carregar as classes. Verifique a internet e solte a cartinha de novo.');
+            return true;
+        }
+        filters.push(...classes.map(classFilter));
+    } else if (name === 'Só Campeãs') {
+        const set = new Set(FEMALE.map(norm));
+        filters.push(n => set.has(norm(n)), n => set.has(norm(n)));
+    } else if (name === 'ABCDraft') {
+        filters.push(n => letters.includes(n[0]), n => letters.includes(n[0]));
+    } else if (name === 'Invasão de Yuumi') {
+        filters.push(() => true, () => true);
+    } else {
+        return false;
+    }
+
+    // Na Guerra de Classes saem 10 por time (2 por rota); nas demais, 15.
+    const perLane = name === 'Guerra de Classes' ? 2 : 3;
+
+    const teams = [{}, {}];
+    const used = excludedNames();
+    for (const lane of lanes) teams[0][lane] = [], teams[1][lane] = [];
+
+    for (const lane of shuffle(lanes)) {
+        for (const t of shuffle([0, 1])) {
+            if (name === 'Invasão de Yuumi' && lane === 'SUP') {
+                teams[t][lane] = ['Yuumi'];
+                continue;
+            }
+            const ok = n => filters[t](n) && !used.has(norm(n)) &&
+                !(name === 'Invasão de Yuumi' && n === 'Yuumi');
+            // Primeiro os campeões da própria rota; se faltar, completa com os de outras.
+            const own = shuffle(source[lane].filter(ok));
+            const others = shuffle(all.filter(n => ok(n) && !own.includes(n)));
+            const chosen = [...own, ...others].slice(0, perLane);
+            chosen.forEach(n => used.add(norm(n)));
+            teams[t][lane] = chosen;
+        }
+    }
+
+    last = teams;
+    selected = [new Set(), new Set()];
+    registered = false;
+    render();
+    notify(`✅ Campeões sorteados pela cartinha: ${name}.`);
+    return true;
+}
+
+loadTags().catch(() => {});
+
+let cardOpening = false;
+
+function dropCard() {
+    const board = $('board');
+
+    if (cardOpening || spinning) return;
+    cardOpening = true;
+    $('cardSlot').classList.add('leaving');
+
+    setTimeout(async () => {
+        await loadTags().catch(() => {});
+        cardOpening = false;
+        $('cardSlot').classList.remove('leaving');
+
+        // Os times podem ter mudado durante a animação.
+        if (!board.classList.contains('veiled') || spinning) return;
+
+        const [name, effect] = shuffle(CARDS)[0];
+        $('cardName').textContent = name;
+        const classes = [];
+        const letters = name === 'ABCDraft' ? drawLetters() : [];
+        $('cardRule').textContent = cardText(effect, classes) +
+            (letters.length ? ` Letras: ${letters.join(', ')}.` : '');
+        activeCard = { name, classes, letters };
+
+        board.classList.remove('veiled');
+        board.classList.add('opened');
+        draw();
+    }, 450);
+}
+
+$('dropCard').addEventListener('click', dropCard);
