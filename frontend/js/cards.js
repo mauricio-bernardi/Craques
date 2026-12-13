@@ -98,6 +98,20 @@ function drawSpells() {
         : shuffle(SPELLS).slice(0, 2)).join(' + '));
 }
 
+// Corpo a corpo (lista da categoria Melee Champion da Liquipedia).
+const MELEE = [
+    'Aatrox', 'Akali', 'Alistar', 'Ambessa', 'Amumu', "Bel'Veth", 'Blitzcrank', 'Briar', 'Camille',
+    "Cho'Gath", 'Darius', 'Diana', 'Dr. Mundo', 'Ekko', 'Evelynn', 'Fiora', 'Fizz', 'Galio',
+    'Gangplank', 'Garen', 'Gragas', 'Gwen', 'Hecarim', 'Illaoi', 'Irelia', 'Jarvan IV', 'Jax',
+    'Jayce', "K'Sante", 'Kassadin', 'Katarina', 'Kayle', 'Kayn', "Kha'Zix", 'Kled', 'Lee Sin',
+    'Leona', 'Locke', 'Malphite', 'Maokai', 'Master Yi', 'Mordekaiser', 'Naafiri', 'Nasus',
+    'Nautilus', 'Nilah', 'Nocturne', 'Olaf', 'Ornn', 'Pantheon', 'Poppy', 'Qiyana', 'Rammus',
+    "Rek'Sai", 'Rell', 'Renekton', 'Rengar', 'Riven', 'Rumble', 'Sejuani', 'Sett', 'Shaco', 'Shen',
+    'Shyvana', 'Singed', 'Sion', 'Skarner', 'Sylas', 'Tahm Kench', 'Talon', 'Taric', 'Trundle',
+    'Tryndamere', 'Udyr', 'Vi', 'Viego', 'Volibear', 'Wukong', 'Xin Zhao', 'Yasuo', 'Yone',
+    'Yorick', 'Zaahen', 'Zac', 'Zed'
+];
+
 // Campeões negros e LGBT+.
 const DIVERSITY = ['Ambessa', 'Ekko', "K'Sante", 'Lucian', 'Mel', 'Rell', 'Senna',
     'Caitlyn', 'Diana', 'Graves', 'Leona', 'Neeko', 'Twisted Fate', 'Varus', 'Vi'];
@@ -105,14 +119,12 @@ const DIVERSITY = ['Ambessa', 'Ekko', "K'Sante", 'Lucian', 'Mel', 'Rell', 'Senna
 // Classes vêm dos dados oficiais da Riot (precisa de internet). "Jungler" usa a lista da rota JG.
 const CLASS_TAGS = { Tanque: 'Tank', ADC: 'Marksman', Suporte: 'Support', Lutador: 'Fighter', Mago: 'Mage' };
 let champTags = null;
-let champRange = null; // alcance do ataque básico, para a carta Melee
 
 async function loadTags() {
     if (champTags) return;
     const base = 'https://ddragon.leagueoflegends.com';
     const [version] = await (await fetch(base + '/api/versions.json')).json();
     const { data } = await (await fetch(`${base}/cdn/${version}/data/pt_BR/champion.json`)).json();
-    champRange = new Map(Object.values(data).map(c => [searchKey(c.id), c.stats.attackrange]));
     champTags = new Map(Object.values(data).map(c => [searchKey(c.id), c.tags]));
 }
 
@@ -171,13 +183,7 @@ function drawForCard() {
         const set = new Set(FEMALE.map(norm));
         filters.push(n => set.has(norm(n)), n => set.has(norm(n)));
     } else if (name === 'Melee') {
-        if (!champRange) {
-            notify('⚠️ Não consegui carregar os dados. Verifique a internet e solte a cartinha de novo.');
-            return true;
-        }
-        // O Gnar começa à distância, apesar do alcance baixo nos dados.
-        const melee = n => n !== 'Gnar' && champRange.get(searchKey(ddId(n))) <= 325;
-        filters.push(melee, melee);
+        filters.push(n => MELEE.includes(n), n => MELEE.includes(n));
     } else if (name === 'Espelho') {
         filters.push(() => true, () => true);
     } else if (name === 'Um Só Povo') {
