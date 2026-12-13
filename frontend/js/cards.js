@@ -103,7 +103,7 @@ const MELEE = [
     'Aatrox', 'Akali', 'Alistar', 'Ambessa', 'Amumu', "Bel'Veth", 'Blitzcrank', 'Briar', 'Camille',
     "Cho'Gath", 'Darius', 'Diana', 'Dr. Mundo', 'Ekko', 'Evelynn', 'Fiora', 'Fizz', 'Galio',
     'Gangplank', 'Garen', 'Gragas', 'Gwen', 'Hecarim', 'Illaoi', 'Irelia', 'Jarvan IV', 'Jax',
-    'Jayce', "K'Sante", 'Kassadin', 'Katarina', 'Kayle', 'Kayn', "Kha'Zix", 'Kled', 'Lee Sin',
+    "K'Sante", 'Kassadin', 'Katarina', 'Kayn', "Kha'Zix", 'Kled', 'Lee Sin',
     'Leona', 'Locke', 'Malphite', 'Maokai', 'Master Yi', 'Mordekaiser', 'Naafiri', 'Nasus',
     'Nautilus', 'Nilah', 'Nocturne', 'Olaf', 'Ornn', 'Pantheon', 'Poppy', 'Qiyana', 'Rammus',
     "Rek'Sai", 'Rell', 'Renekton', 'Rengar', 'Riven', 'Rumble', 'Sejuani', 'Sett', 'Shaco', 'Shen',
