@@ -159,9 +159,23 @@ async function loadTags() {
     champTags = new Map(Object.values(data).map(c => [searchKey(c.id), c.tags]));
 }
 
+// Ajustes nossos: quem sai de uma classe da Riot (continua nas outras que tem).
+const CLASS_REMOVE = {
+    'Tanque': ['Darius', 'Garen', 'Olaf', 'Trundle', 'Warwick', 'Wukong', 'Xin Zhao', 'Yorick', 'Illaoi',
+        'Hecarim', 'Urgot'],
+    'Lutador': ['Fizz', 'Vladimir', 'Rumble', 'Rengar'],
+    'Assassino': ['Ahri', 'Ambessa', 'Aurora', 'Camille', 'Elise', 'Fiora', 'Irelia', 'Lucian', 'Riven',
+        'Samira', 'Sylas', 'Tristana', 'Tryndamere', 'Twitch', 'Vayne', 'Vi'],
+    'Mago': ["Cho'Gath", 'Malphite', 'Singed', 'Gragas', 'Ezreal', 'Jhin', "Kai'Sa", "Kog'Maw",
+        'Miss Fortune', 'Smolder', 'Varus'],
+    'Atirador': ['Azir', 'Jayce', 'Twisted Fate'],
+    'Suporte': ['Amumu', 'Annie', 'Ashe', 'Heimerdinger', 'Hwei', 'Mel', 'Orianna', 'Taliyah', 'Fiddlesticks']
+};
+
 function classFilter(cls) {
     if (cls === 'Suporte Fadinha') return n => FADINHAS.includes(n);
-    return n => (champTags.get(searchKey(ddId(n))) || []).includes(CLASS_TAGS[cls]);
+    return n => !(CLASS_REMOVE[cls] || []).includes(n) &&
+        (champTags.get(searchKey(ddId(n))) || []).includes(CLASS_TAGS[cls]);
 }
 
 // ABCDraft: sorteia 3 letras que juntas tenham pelo menos 20 campeões (10 por time).
