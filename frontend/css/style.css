@@ -1531,6 +1531,9 @@ body[data-view=rank] .toast { bottom: 24px; }
     animation: card-result-in .45s var(--spring);
 }
 .card-result .btn-drop { align-self: center; }
+#blockCard { align-self: center; }
+.card-panel li.blocked { opacity: .45; }
+.card-panel li.blocked strong { text-decoration: line-through; }
 .card-result small { color: var(--muted); }
 .card-result strong { color: var(--accent); font: 700 32px/1.1 var(--display); }
 .card-result p { margin: 0; font: 600 26px/1.2 var(--display); }

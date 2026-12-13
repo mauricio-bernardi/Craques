@@ -252,15 +252,44 @@ function nextCard(previous) {
     let used = [];
     try { used = JSON.parse(localStorage.getItem(deckKey) || '[]'); } catch (e) {}
 
-    let left = CARDS.filter(c => !used.includes(c[0]) && c[0] !== previous);
+    // Cartas bloqueadas ficam fora até clicar em "Limpar".
+    const blockedNames = blockedCards();
+    const free = CARDS.filter(c => !blockedNames.includes(c[0]));
+    let left = free.filter(c => !used.includes(c[0]) && c[0] !== previous);
     if (!left.length) {
         used = [];
-        left = CARDS.filter(c => c[0] !== previous);
+        left = free.filter(c => c[0] !== previous);
     }
+    if (!left.length) left = free.length ? free : CARDS;
 
-    const card = shuffle(left.length ? left : CARDS)[0];
+    const card = shuffle(left)[0];
     try { localStorage.setItem(deckKey, JSON.stringify([...used, card[0]])); } catch (e) {}
     return card;
+}
+
+// ---------- Bloquear cartinha ----------
+const blockedCardsKey = 'roleta_lol_cartas_bloqueadas';
+
+function blockedCards() {
+    try { return JSON.parse(localStorage.getItem(blockedCardsKey) || '[]'); } catch (e) { return []; }
+}
+
+function setBlockedCards(names) {
+    try { localStorage.setItem(blockedCardsKey, JSON.stringify(names)); } catch (e) {}
+    paintBlockedCards();
+}
+
+// Atualiza o botão da carta e risca as bloqueadas na lista lateral.
+function paintBlockedCards() {
+    const names = blockedCards();
+    const isBlocked = names.includes($('cardName').textContent);
+
+    $('blockCard').disabled = isBlocked;
+    $('blockCard').textContent = isBlocked ? 'Cartinha bloqueada' : 'Bloquear cartinha';
+
+    for (const item of $('cardList').children) {
+        item.classList.toggle('blocked', names.includes(item.querySelector('strong').textContent));
+    }
 }
 
 // ---------- Manter a tela ao recarregar ----------
@@ -301,6 +330,7 @@ function restoreCard() {
             selected = s.selected.map(names => new Set(names));
             registered = s.registered;
             render();
+            paintBlockedCards();
         }
     } catch (e) {}
 
@@ -339,6 +369,7 @@ function applyCard() {
         activeCard.roles = playerTeams.map(team => shuffle(team).map((player, k) =>
             swap[lanes[k]] ? `${player} → ${swap[lanes[k]]}` : player));
     }
+    paintBlockedCards();
     if (name === 'Feitiço Maluco') activeCard.roles = [drawSpells(), drawSpells()];
     draw();
 }
@@ -435,3 +466,20 @@ function setCardListOpen(open) {
 $('cardListToggle').addEventListener('click', () => setCardListOpen(!$('cardPanel').classList.contains('open')));
 $('cardListClose').addEventListener('click', () => setCardListOpen(false));
 document.addEventListener('keydown', e => { if (e.key === 'Escape') setCardListOpen(false); });
+
+$('blockCard').addEventListener('click', () => {
+    const name = $('cardName').textContent;
+    const names = blockedCards();
+
+    // Sempre precisa sobrar uma carta para sortear.
+    if (names.length >= CARDS.length - 1) {
+        notify('⚠️ Só resta esta cartinha. Clique em "Limpar" para liberar as outras.');
+        return;
+    }
+
+    setBlockedCards([...new Set([...names, name])]);
+    notify(`✅ "${name}" não sai mais até você clicar em "Limpar".`);
+});
+
+$('clearPlayers').addEventListener('click', () => setBlockedCards([]));
+paintBlockedCards();
