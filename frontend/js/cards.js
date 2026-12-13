@@ -14,7 +14,7 @@ const CARDS = [
     ['Sem Flash', 'Todos jogam sem Flash.'],
     ['Guerra de Classes', '{time1}: só {classe1}. {time2}: só {classe2}.'],
     ['Só Campeãs', 'Só pode campeão feminino.'],
-    ['Campeões Negros', 'Só pode campeão negro.']
+    ['Diversidade', 'Só pode campeão negro ou LGBT+.']
 ];
 
 // Classes da "Guerra de Classes": cada time sorteia a sua, e pode repetir.
@@ -40,7 +40,9 @@ const FEMALE = ['Ahri', 'Akali', 'Ambessa', 'Anivia', 'Annie', 'Ashe', 'Aurora',
     'Sejuani', 'Senna', 'Seraphine', 'Shyvana', 'Sivir', 'Sona', 'Soraka', 'Syndra', 'Taliyah', 'Tristana',
     'Vayne', 'Vex', 'Vi', 'Xayah', 'Yunara', 'Yuumi', 'Zeri', 'Zoe', 'Zyra'];
 
-const BLACK = ['Ambessa', 'Ekko', "K'Sante", 'Lucian', 'Mel', 'Rell', 'Senna'];
+// Campeões negros e LGBT+.
+const DIVERSITY = ['Ambessa', 'Ekko', "K'Sante", 'Lucian', 'Mel', 'Rell', 'Senna',
+    'Caitlyn', 'Diana', 'Graves', 'Leona', 'Neeko', 'Twisted Fate', 'Varus', 'Vi'];
 
 // Classes vêm dos dados oficiais da Riot (precisa de internet). "Jungler" usa a lista da rota JG.
 const CLASS_TAGS = { Tanque: 'Tank', ADC: 'Marksman', Suporte: 'Support', Lutador: 'Fighter', Mago: 'Mage' };
@@ -81,8 +83,8 @@ function drawForCard() {
     const source = sourcePools();
     const all = [...new Set(Object.values(source).flat())];
     // São poucos: os dois times recebem a mesma lista, espalhada pelas rotas.
-    if (name === 'Campeões Negros') {
-        const pool = all.filter(n => BLACK.includes(n) && !blocked.has(norm(n)));
+    if (name === 'Diversidade') {
+        const pool = all.filter(n => DIVERSITY.includes(n) && !blocked.has(norm(n)));
         const shared = [{}, {}];
         for (const team of shared) {
             for (const lane of lanes) team[lane] = [];
