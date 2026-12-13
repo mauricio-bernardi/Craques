@@ -136,7 +136,7 @@ function classFilter(cls) {
     return n => (champTags.get(searchKey(ddId(n))) || []).includes(CLASS_TAGS[cls]);
 }
 
-// ABCDraft: sorteia 3 letras que juntas tenham pelo menos 30 campeões (15 por time).
+// ABCDraft: sorteia 3 letras que juntas tenham pelo menos 20 campeões (10 por time).
 function drawLetters() {
     const names = [...new Set(Object.values(sourcePools()).flat())].filter(n => !blocked.has(norm(n)));
     const initials = [...new Set(names.map(n => n[0]))];
@@ -144,7 +144,7 @@ function drawLetters() {
 
     for (let k = 0; k < 500; k++) {
         letters = shuffle(initials).slice(0, 3);
-        if (names.filter(n => letters.includes(n[0])).length >= 30) break;
+        if (names.filter(n => letters.includes(n[0])).length >= 20) break;
     }
     return letters.sort();
 }
@@ -198,8 +198,8 @@ function drawForCard() {
         return false;
     }
 
-    // Na Guerra de Classes e no Um Só Povo saem 10 por time (2 por rota); nas demais, 15.
-    const perLane = ['Guerra de Classes', 'Um Só Povo'].includes(name) ? 2 : 3;
+    // Na Guerra de Classes, Um Só Povo e ABCDraft saem 10 por time (2 por rota); nas demais, 15.
+    const perLane = ['Guerra de Classes', 'Um Só Povo', 'ABCDraft'].includes(name) ? 2 : 3;
 
     const teams = [{}, {}];
     const used = excludedNames();
