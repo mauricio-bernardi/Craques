@@ -393,15 +393,36 @@ function restoreCard() {
     saveCard();
 }
 
-// Uma linha por bloco; "## " marca o título pequeno de cada parte da Carta Dupla.
+// Cada "## " abre uma caixa (uma por cartinha da Carta Dupla); "Time → valor" vira linha com a cor do time.
 function setRule(text) {
-    $('cardRule').dataset.text = text;
-    $('cardRule').replaceChildren(...text.split('\n').map(line => {
-        const el = document.createElement('span');
-        el.className = line.startsWith('## ') ? 'rule-label' : 'rule-line';
-        el.textContent = line.replace(/^## /, '');
+    const make = (tag, className, content) => {
+        const el = document.createElement(tag);
+        el.className = className;
+        if (content) el.textContent = content;
         return el;
-    }));
+    };
+
+    $('cardRule').dataset.text = text;
+    $('cardRule').replaceChildren();
+
+    let box = $('cardRule');
+    let team = 0;
+    for (const line of text.split('\n')) {
+        if (line.startsWith('## ')) {
+            box = make('span', 'rule-box');
+            box.append(make('span', 'rule-label', line.slice(3)));
+            $('cardRule').append(box);
+            continue;
+        }
+        const [name, value] = line.split(' → ');
+        if (value === undefined) {
+            box.append(make('span', 'rule-line', line));
+            continue;
+        }
+        const row = make('span', 'rule-team ' + (team++ % 2 ? 'red' : 'blue'));
+        row.append(make('span', 'rule-name', name), make('strong', '', value));
+        box.append(row);
+    }
 }
 
 // Texto da cartinha e das lanes para o botão "Copiar resultado".
@@ -456,7 +477,7 @@ function applyCard() {
     clearCard();
     $('cardName').textContent = title;
     const rule = cardText(effect, classes, regions) + (letters.length ? ` Letras: ${letters.join(', ')}.` : '');
-    setRule(double ? `## ${name}\n${rule}\n## + Regra extra\n${extra[1]}` : rule);
+    setRule(double ? `## ${name}\n${rule}\n## ${extra[0]}\n${extra[1]}` : rule);
     activeCard = { name, classes, letters, regions };
     // Inversão de Rotas: sorteia a rota em que cada jogador vai jogar.
     if (name === 'Inversão de Rotas') activeCard.roles = playerTeams.map(team => shuffle(team));

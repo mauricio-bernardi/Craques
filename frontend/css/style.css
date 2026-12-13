@@ -1611,3 +1611,12 @@ body[data-view=rank] .toast { bottom: 24px; }
 #cardRule { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 19px; line-height: 1.35; }
 .rule-label { margin-top: 12px; color: var(--accent); font-size: 12px; letter-spacing: .1em; text-transform: uppercase; opacity: .85; }
 .rule-label:first-child { margin-top: 0; }
+.rule-box { display: flex; flex-direction: column; align-items: stretch; gap: 6px; width: 100%; box-sizing: border-box; padding: 10px 14px 12px; border-radius: 10px; background: rgba(255, 255, 255, .04); font-size: 16px; font-weight: 500; }
+.rule-box + .rule-box { position: relative; margin-top: 22px; }
+.rule-box + .rule-box::before { content: "+"; position: absolute; top: -21px; left: 0; right: 0; color: var(--accent); font-size: 18px; line-height: 20px; }
+.rule-box .rule-label { margin: 0; font-size: 13px; opacity: 1; }
+.rule-team { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; width: 100%; font-size: 17px; }
+.rule-team.blue .rule-name { color: var(--blue); }
+.rule-team.red .rule-name { color: var(--red); }
+.rule-team .rule-name { text-align: left; overflow-wrap: anywhere; }
+#cardRule .rule-team strong { font-size: 18px; line-height: 1.3; color: inherit; text-align: right; }
