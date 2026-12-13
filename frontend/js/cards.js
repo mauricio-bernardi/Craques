@@ -7,7 +7,7 @@ const CARDS = [
     ['ABCDraft', 'Só campeões com as iniciais sorteadas.'],
     ['Draft Invertido', 'Cada time monta a composição do outro.'],
     ['Invasão de Yuumi', 'O suporte joga de Yuumi.'],
-    ['Inversão de Rotas', 'Use um campeão da lane onde está seu nome e jogue na posição indicada pela seta.'],
+    ['Inversão de Rotas', 'Pegue o campeão da sua linha e jogue na rota trocada.'],
     ['Todos de TP', 'Todos devem usar Teleporte.'],
     ['Sem Flash', 'Todos jogam sem Flash.'],
     ['Guerra de Classes', '{time1}: só {classe1}. {time2}: só {classe2}.'],
@@ -347,7 +347,7 @@ function cardSummary() {
 function laneNote(team, r) {
     const value = activeCard?.roles?.[team][r];
     if (!value) return '';
-    return ` [${Array.isArray(value) ? value.join(' + ') : value}]`;
+    return ` [${Array.isArray(value) ? value.join(' + ') : value.replace('\n', ' ')}]`;
 }
 
 // Sorteia uma cartinha (diferente da anterior), mostra o efeito e refaz os campeões.
@@ -363,11 +363,10 @@ function applyCard() {
     $('cardRule').textContent = cardText(effect, classes, regions) +
         (letters.length ? ` Letras: ${letters.join(', ')}.` : '');
     activeCard = { name, classes, letters, regions };
-    // Inversão de Rotas: sorteia a lane do campeão; a seta diz onde o jogador joga.
+    // Inversão de Rotas: sorteia a linha do campeão de cada jogador.
     if (name === 'Inversão de Rotas') {
-        const swap = { TOP: 'ADC', ADC: 'TOP', MID: 'SUP', SUP: 'MID' };
         activeCard.roles = playerTeams.map(team => shuffle(team).map((player, k) =>
-            swap[lanes[k]] ? `${player} → ${swap[lanes[k]]}` : player));
+            SWAP[lanes[k]] ? `${player}\njoga ${SWAP[lanes[k]]}` : player));
     }
     paintBlockedCards();
     if (name === 'Feitiço Maluco') activeCard.roles = [drawSpells(), drawSpells()];
@@ -375,6 +374,8 @@ function applyCard() {
 }
 
 loadTags().catch(() => {});
+
+const SWAP = { TOP: 'ADC', ADC: 'TOP', MID: 'SUP', SUP: 'MID' };
 
 // Nomes dos jogadores ao lado da lane (azul à esquerda, vermelho à direita).
 function showRoles(tag, r) {
@@ -388,6 +389,14 @@ function showRoles(tag, r) {
         return el;
     });
 
+    // Inversão de Rotas: o centro da linha mostra a troca (ex.: TOP ⇄ ADC).
+    const lane = lanes[r];
+    if (activeCard.name === 'Inversão de Rotas' && SWAP[lane]) {
+        tag.dataset.lane = lane;
+        tag.textContent = `${lane} ⇄ ${SWAP[lane]}`;
+        tag.classList.add('swapped');
+    }
+
     tag.classList.add('has-players');
     tag.prepend(blue);
     tag.append(red);
@@ -397,6 +406,10 @@ function clearCard() {
     activeCard = null;
     document.querySelectorAll('.lane-player').forEach(el => el.remove());
     document.querySelectorAll('.lane-tag.has-players').forEach(el => el.classList.remove('has-players'));
+    document.querySelectorAll('.lane-tag.swapped').forEach(el => {
+        el.textContent = el.dataset.lane;
+        el.classList.remove('swapped');
+    });
 }
 
 let cardOpening = false;
@@ -433,7 +446,7 @@ const CARD_HELP = {
     'ABCDraft': 'O site sorteia 3 letras. Cada time recebe 10 campeões que começam com elas.',
     'Draft Invertido': 'Cada time monta a composição que o outro vai jogar.',
     'Invasão de Yuumi': 'O suporte dos dois times joga de Yuumi.',
-    'Inversão de Rotas': 'Use um campeão da lane onde está seu nome e jogue na posição da seta: TOP troca com ADC e MID com SUP. O jungler não muda.',
+    'Inversão de Rotas': 'Pegue o campeão da linha onde está seu nome e jogue na rota trocada: TOP com ADC e MID com SUP. O jungler não muda.',
     'Todos de TP': 'Todos levam Teleporte.',
     'Sem Flash': 'Ninguém leva Flash.',
     'Guerra de Classes': 'Cada time sorteia uma classe (pode repetir) e recebe 10 campeões dela.',

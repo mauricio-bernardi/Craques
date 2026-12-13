@@ -1579,3 +1579,11 @@ body[data-view=rank] .toast { bottom: 24px; }
 .card-panel li { padding: 10px 0; border-bottom: 1px solid var(--line-soft); }
 .card-panel strong { display: block; margin-bottom: 3px; color: var(--accent); }
 .card-panel span { color: var(--muted); font-size: 13px; line-height: 1.45; }
+
+/* Inversão de Rotas: etiqueta destacada nas linhas trocadas */
+.lane-tag.has-players.swapped { grid-template-columns: minmax(0, 1fr) 100px minmax(0, 1fr); color: var(--accent); font-size: 14px; letter-spacing: 0; }
+@media (max-width: 900px) {
+    .lane-tag.has-players.swapped { grid-template-columns: minmax(0, 1fr); font-size: 11px; letter-spacing: 0; }
+}
+.lane-player { white-space: pre-line; }
+.lane-board.reveal .lane-tag.swapped { animation: none; }
