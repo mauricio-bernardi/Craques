@@ -19,11 +19,12 @@ const CARDS = [
     ['Pé no Chão', 'Ninguém compra botas.'],
     ['Feitiço Maluco', 'Feitiços sorteados: veja ao lado de cada lane.'],
     ['Negros e Gays', 'Só pode campeão negro ou gay.'],
-    ['Carta Dupla', 'Duas cartinhas na mesma partida.']
+    ['Carta Dupla', 'Duas cartinhas na mesma partida.'],
+    ['Warmog Primeiro', 'O primeiro item de todos é a Armadura de Warmog.']
 ];
 
 // Carta Dupla: uma cartinha que muda os campeões + uma regra que vale junto com qualquer uma.
-const DOUBLE_EXTRA = ['Sem Flash', 'Todos de TP', 'Pé no Chão'];
+const DOUBLE_EXTRA = ['Sem Flash', 'Todos de TP', 'Pé no Chão', 'Warmog Primeiro'];
 const DOUBLE_MAIN = ['ABCDraft', 'Invasão de Yuumi', 'Inversão de Rotas', 'Guerra de Classes', 'Só Campeãs',
     'Só Yordles', 'Espelho', 'Melee', 'Um Só Povo', 'Negros e Gays'];
 
@@ -488,7 +489,8 @@ $('redrawCard').addEventListener('click', () => {
 
 // ---------- Lista lateral: como funciona cada cartinha ----------
 const CARD_HELP = {
-    'Carta Dupla': 'Sorteia uma cartinha que muda os campeões e soma Sem Flash, Todos de TP ou Pé no Chão.',
+    'Warmog Primeiro': 'Todos os jogadores fazem a Armadura de Warmog como primeiro item.',
+    'Carta Dupla': 'Sorteia uma cartinha que muda os campeões e soma Sem Flash, Todos de TP, Pé no Chão ou Warmog Primeiro.',
     'ABCDraft': 'O site sorteia 3 letras. Cada time recebe 10 campeões que começam com elas.',
     'Draft Invertido': 'Cada time monta a composição que o outro vai jogar.',
     'Invasão de Yuumi': 'O suporte dos dois times joga de Yuumi.',
