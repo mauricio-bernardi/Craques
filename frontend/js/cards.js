@@ -80,6 +80,18 @@ function drawForCard() {
     const { name, classes, letters } = activeCard;
     const source = sourcePools();
     const all = [...new Set(Object.values(source).flat())];
+    // São poucos: os dois times recebem a mesma lista, espalhada pelas rotas.
+    if (name === 'Campeões Negros') {
+        const pool = all.filter(n => BLACK.includes(n) && !blocked.has(norm(n)));
+        const shared = [{}, {}];
+        for (const team of shared) {
+            for (const lane of lanes) team[lane] = [];
+            shuffle(pool).forEach((n, k) => team[lanes[k % 5]].push(n));
+        }
+        showTeams(shared, name);
+        return true;
+    }
+
     const filters = [];
 
     if (name === 'Guerra de Classes') {
@@ -101,18 +113,6 @@ function drawForCard() {
 
     // Na Guerra de Classes saem 10 por time (2 por rota); nas demais, 15.
     const perLane = name === 'Guerra de Classes' ? 2 : 3;
-
-    // São poucos: os dois times recebem a mesma lista, espalhada pelas rotas.
-    if (name === 'Campeões Negros') {
-        const pool = all.filter(n => BLACK.includes(n) && !blocked.has(norm(n)));
-        const shared = [{}, {}];
-        for (const team of shared) {
-            for (const lane of lanes) team[lane] = [];
-            shuffle(pool).forEach((n, k) => team[lanes[k % 5]].push(n));
-        }
-        showTeams(shared, name);
-        return true;
-    }
 
     const teams = [{}, {}];
     const used = excludedNames();
