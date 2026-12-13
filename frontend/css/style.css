@@ -1599,3 +1599,4 @@ body[data-view=rank] .toast { bottom: 24px; }
 .card-blocked p[hidden] { display: none; }
 .card-panel #cardList { flex: 1; min-height: 0; }
 .lane-tag.has-players.swapped { white-space: pre-line; line-height: 1.3; text-align: center; }
+#cardRule { white-space: pre-line; }

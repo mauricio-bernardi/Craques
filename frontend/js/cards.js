@@ -18,8 +18,21 @@ const CARDS = [
     ['Um Só Povo', '{time1}: só {regiao1}. {time2}: só {regiao2}.'],
     ['Pé no Chão', 'Ninguém compra botas.'],
     ['Feitiço Maluco', 'Feitiços sorteados: veja ao lado de cada lane.'],
-    ['Negros e Gays', 'Só pode campeão negro ou gay.']
+    ['Negros e Gays', 'Só pode campeão negro ou gay.'],
+    ['Carta Dupla', 'Duas cartinhas na mesma partida.']
 ];
+
+// Carta Dupla: uma cartinha que muda os campeões + uma regra que vale junto com qualquer uma.
+const DOUBLE_EXTRA = ['Sem Flash', 'Todos de TP', 'Pé no Chão'];
+const DOUBLE_MAIN = ['ABCDraft', 'Invasão de Yuumi', 'Inversão de Rotas', 'Guerra de Classes', 'Só Campeãs',
+    'Só Yordles', 'Espelho', 'Melee', 'Um Só Povo', 'Negros e Gays'];
+
+// Sorteia uma das cartinhas da lista, evitando as bloqueadas.
+function pickCard(names) {
+    const free = names.filter(n => !blockedCards().includes(n));
+    const name = shuffle(free.length ? free : names)[0];
+    return CARDS.find(c => c[0] === name);
+}
 
 // Classes da "Guerra de Classes": cada time sorteia a sua, e pode repetir (menos Fadinha).
 const CARD_CLASSES = ['Tanque', 'Lutador', 'Assassino', 'Mago', 'Atirador', 'Suporte', 'Suporte Fadinha'];
@@ -385,15 +398,18 @@ function laneNote(team, r) {
 // Sorteia uma cartinha (diferente da anterior), mostra o efeito e refaz os campeões.
 function applyCard() {
     const previous = $('cardName').textContent;
-    const [name, effect] = nextCard(previous);
+    const [title, description] = nextCard(previous);
+    const double = title === 'Carta Dupla';
+    const [name, effect] = double ? pickCard(DOUBLE_MAIN) : [title, description];
+    const extra = double ? pickCard(DOUBLE_EXTRA) : null;
     const classes = [];
     const letters = name === 'ABCDraft' ? drawLetters() : [];
     const regions = [];
 
     clearCard();
-    $('cardName').textContent = name;
-    $('cardRule').textContent = cardText(effect, classes, regions) +
-        (letters.length ? ` Letras: ${letters.join(', ')}.` : '');
+    $('cardName').textContent = title;
+    const rule = cardText(effect, classes, regions) + (letters.length ? ` Letras: ${letters.join(', ')}.` : '');
+    $('cardRule').textContent = double ? `${name}: ${rule}\n+ ${extra[0]}: ${extra[1]}` : rule;
     activeCard = { name, classes, letters, regions };
     // Inversão de Rotas: sorteia a rota em que cada jogador vai jogar.
     if (name === 'Inversão de Rotas') activeCard.roles = playerTeams.map(team => shuffle(team));
@@ -472,6 +488,7 @@ $('redrawCard').addEventListener('click', () => {
 
 // ---------- Lista lateral: como funciona cada cartinha ----------
 const CARD_HELP = {
+    'Carta Dupla': 'Sorteia uma cartinha que muda os campeões e soma Sem Flash, Todos de TP ou Pé no Chão.',
     'ABCDraft': 'O site sorteia 3 letras. Cada time recebe 10 campeões que começam com elas.',
     'Draft Invertido': 'Cada time monta a composição que o outro vai jogar.',
     'Invasão de Yuumi': 'O suporte dos dois times joga de Yuumi.',
