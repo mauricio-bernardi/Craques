@@ -1587,3 +1587,13 @@ body[data-view=rank] .toast { bottom: 24px; }
 }
 .lane-player { white-space: pre-line; }
 .lane-board.reveal .lane-tag.swapped { animation: none; }
+
+/* Cartinhas bloqueadas na lista lateral */
+.card-panel .card-blocked { padding: 12px 16px; border-bottom: 1px solid var(--line); max-height: 40%; overflow-y: auto; flex: none; }
+.card-blocked div, .card-blocked li { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.card-panel .card-blocked ul { padding: 0; overflow: visible; }
+.card-panel .card-blocked li { padding: 4px 0; border: 0; }
+.card-panel .card-blocked span { color: var(--text); }
+.card-blocked p { margin: 8px 0 0; color: var(--muted); font-size: 13px; }
+.card-blocked p[hidden] { display: none; }
+.card-panel #cardList { flex: 1; min-height: 0; }

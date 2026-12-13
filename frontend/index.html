@@ -144,6 +144,14 @@
                 <h2>Cartinhas</h2>
                 <button class="icon-btn" id="cardListClose" type="button" title="Fechar"><svg class="i"><use href="#i-x"/></svg></button>
             </header>
+            <section class="card-blocked">
+                <div>
+                    <b>Bloqueadas (<span id="blockedCount">0</span>)</b>
+                    <button class="btn btn-line btn-drop" id="freeAllCards" type="button">Liberar todas</button>
+                </div>
+                <p id="noBlocked">Nenhuma cartinha bloqueada.</p>
+                <ul id="blockedList"></ul>
+            </section>
             <ul id="cardList"></ul>
         </aside>
 

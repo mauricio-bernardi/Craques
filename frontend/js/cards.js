@@ -287,6 +287,23 @@ function paintBlockedCards() {
     $('blockCard').disabled = isBlocked;
     $('blockCard').textContent = isBlocked ? 'Cartinha bloqueada' : 'Bloquear cartinha';
 
+    // Seção "Bloqueadas" da lista lateral, com um botão "Liberar" para cada uma.
+    $('blockedCount').textContent = names.length;
+    $('noBlocked').hidden = names.length > 0;
+    $('freeAllCards').disabled = !names.length;
+    $('blockedList').replaceChildren(...names.map(name => {
+        const item = document.createElement('li');
+        const label = document.createElement('span');
+        const free = document.createElement('button');
+        label.textContent = name;
+        free.type = 'button';
+        free.className = 'btn btn-quiet btn-drop';
+        free.textContent = 'Liberar';
+        free.addEventListener('click', () => setBlockedCards(blockedCards().filter(n => n !== name)));
+        item.append(label, free);
+        return item;
+    }));
+
     for (const item of $('cardList').children) {
         item.classList.toggle('blocked', names.includes(item.querySelector('strong').textContent));
     }
@@ -469,6 +486,7 @@ $('cardList').append(...CARDS.map(([name, effect]) => {
     item.append(title, text);
     return item;
 }));
+paintBlockedCards();
 
 function setCardListOpen(open) {
     $('cardPanel').classList.toggle('open', open);
@@ -495,7 +513,7 @@ $('blockCard').addEventListener('click', () => {
 });
 
 $('clearPlayers').addEventListener('click', () => setBlockedCards([]));
-paintBlockedCards();
+$('freeAllCards').addEventListener('click', () => setBlockedCards([]));
 
 // Tira só a cartinha: os jogadores, os times e as cartas bloqueadas continuam.
 $('removeCard').addEventListener('click', () => {
