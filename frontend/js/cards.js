@@ -20,11 +20,12 @@ const CARDS = [
     ['Feitiço Maluco', 'Feitiços sorteados: veja ao lado de cada lane.'],
     ['Negros e Gays', 'Só pode campeão negro ou gay.'],
     ['Carta Dupla', 'Duas cartinhas na mesma partida.'],
-    ['Warmog Primeiro', 'O primeiro item de todos é a Armadura de Warmog.']
+    ['Warmog Primeiro', 'O primeiro item de todos é a Armadura de Warmog.'],
+    ['Coração de Aço Primeiro', 'O primeiro item de todos é o Coração de Aço.']
 ];
 
 // Carta Dupla: uma cartinha que muda os campeões + uma regra que vale junto com qualquer uma.
-const DOUBLE_EXTRA = ['Sem Flash', 'Todos de TP', 'Pé no Chão', 'Warmog Primeiro'];
+const DOUBLE_EXTRA = ['Sem Flash', 'Todos de TP', 'Pé no Chão', 'Warmog Primeiro', 'Coração de Aço Primeiro'];
 const DOUBLE_MAIN = ['ABCDraft', 'Invasão de Yuumi', 'Inversão de Rotas', 'Guerra de Classes', 'Só Campeãs',
     'Só Yordles', 'Espelho', 'Melee', 'Um Só Povo', 'Negros e Gays'];
 
@@ -310,8 +311,13 @@ function setBlockedCards(names) {
 
 // Atualiza o botão da carta e risca as bloqueadas na lista lateral.
 function paintBlockedCards() {
-    // Warmog (sozinha ou na Carta Dupla): mostra a armadura dentro da cartinha.
-    $('warmogImg').hidden = !$('cardRule').textContent.includes('Warmog');
+    // Cartas de item (sozinhas ou na Carta Dupla): mostra o item dentro da cartinha.
+    const item = cardItem();
+    $('warmogImg').hidden = !item;
+    if (item) {
+        $('warmogImg').src = item.src;
+        $('warmogImg').alt = item.alt;
+    }
 
     const names = blockedCards();
     const isBlocked = names.includes($('cardName').textContent);
@@ -410,14 +416,23 @@ function laneNote(team, r) {
     return ` [${Array.isArray(value) ? value.join(' + ') : value.replace('\n', ' ')}]`;
 }
 
-// Chuva de Warmog quando a cartinha sai.
-function rainWarmog() {
+const CARD_ITEMS = [
+    { alt: 'Armadura de Warmog', src: 'img/warmog.jpg' },
+    { alt: 'Coração de Aço', src: 'img/coracao.jpg' }
+];
+
+function cardItem() {
+    return CARD_ITEMS.find(item => $('cardRule').textContent.includes(item.alt));
+}
+
+// Chuva do item quando a cartinha sai.
+function rainItem({ src }) {
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
     for (let i = 0; i < 800; i++) {
         const img = new Image();
         const size = 22 + Math.random() * 34;
-        img.src = 'img/warmog.jpg';
+        img.src = src;
         img.alt = '';
         img.className = 'warmog-drop';
         img.style.cssText = `left:${Math.random() * 95}vw;width:${size}px;height:${size}px;` +
@@ -448,7 +463,7 @@ function applyCard() {
     paintBlockedCards();
     if (name === 'Feitiço Maluco') activeCard.roles = [drawSpells(), drawSpells()];
     draw();
-    if ($('cardRule').textContent.includes('Warmog')) rainWarmog();
+    if (cardItem()) rainItem(cardItem());
 }
 
 loadTags().catch(() => {});
@@ -521,8 +536,9 @@ $('redrawCard').addEventListener('click', () => {
 
 // ---------- Lista lateral: como funciona cada cartinha ----------
 const CARD_HELP = {
+    'Coração de Aço Primeiro': 'Todos os jogadores fazem o Coração de Aço como primeiro item.',
     'Warmog Primeiro': 'Todos os jogadores fazem a Armadura de Warmog como primeiro item.',
-    'Carta Dupla': 'Sorteia uma cartinha que muda os campeões e soma Sem Flash, Todos de TP, Pé no Chão ou Warmog Primeiro.',
+    'Carta Dupla': 'Sorteia uma cartinha que muda os campeões e soma Sem Flash, Todos de TP, Pé no Chão, Warmog Primeiro ou Coração de Aço Primeiro.',
     'ABCDraft': 'O site sorteia 3 letras. Cada time recebe 10 campeões que começam com elas.',
     'Draft Invertido': 'Cada time monta a composição que o outro vai jogar.',
     'Invasão de Yuumi': 'O suporte dos dois times joga de Yuumi.',
