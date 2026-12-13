@@ -19,7 +19,7 @@ const CARDS = [
     ['Um Só Povo', '{time1}: só {regiao1}. {time2}: só {regiao2}.'],
     ['Pé no Chão', 'Ninguém compra botas.'],
     ['Feitiço Maluco', 'Feitiços sorteados: veja ao lado de cada lane.'],
-    ['Diversidade', 'Só pode campeão negro ou LGBT+.']
+    ['Negros e Gays', 'Só pode campeão negro ou gay.']
 ];
 
 // Classes da "Guerra de Classes": cada time sorteia a sua, e pode repetir.
@@ -171,7 +171,7 @@ function drawForCard() {
         return true;
     }
 
-    if (name === 'Diversidade') {
+    if (name === 'Negros e Gays') {
         const pool = all.filter(n => DIVERSITY.includes(n) && !blocked.has(norm(n)));
         const shared = [{}, {}];
         for (const team of shared) {
@@ -417,7 +417,7 @@ const CARD_HELP = {
     'Um Só Povo': 'Cada time sorteia uma região de Runeterra e recebe 10 campeões dela.',
     'Pé no Chão': 'Ninguém compra botas.',
     'Feitiço Maluco': 'O site sorteia os feitiços de cada lane. O jungler sempre leva Golpear.',
-    'Diversidade': 'Só campeões negros ou LGBT+. Os dois times recebem os mesmos.'
+    'Negros e Gays': 'Só campeões negros ou gays (inclui lésbicas, bi e pan). Os dois times recebem os mesmos.'
 };
 
 $('cardList').append(...CARDS.map(([name, effect]) => {
