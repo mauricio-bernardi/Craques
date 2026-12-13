@@ -13,6 +13,9 @@ const CARDS = [
     ['Sem Flash', 'Todos jogam sem Flash.'],
     ['Guerra de Classes', '{time1}: só {classe1}. {time2}: só {classe2}.'],
     ['Só Campeãs', 'Só pode campeão feminino.'],
+    ['Só Yordles', 'Só pode campeão yordle.'],
+    ['Espelho', 'Os dois times recebem os mesmos campeões.'],
+    ['Melee', 'Só campeões corpo a corpo.'],
     ['Diversidade', 'Só pode campeão negro ou LGBT+.']
 ];
 
@@ -39,6 +42,9 @@ const FEMALE = ['Ahri', 'Akali', 'Ambessa', 'Anivia', 'Annie', 'Ashe', 'Aurora',
     'Sejuani', 'Senna', 'Seraphine', 'Shyvana', 'Sivir', 'Sona', 'Soraka', 'Syndra', 'Taliyah', 'Tristana',
     'Vayne', 'Vex', 'Vi', 'Xayah', 'Yunara', 'Yuumi', 'Zeri', 'Zoe', 'Zyra'];
 
+const YORDLES = ['Corki', 'Gnar', 'Heimerdinger', 'Kennen', 'Kled', 'Lulu', 'Poppy', 'Rumble',
+    'Teemo', 'Tristana', 'Veigar', 'Vex', 'Ziggs'];
+
 // Campeões negros e LGBT+.
 const DIVERSITY = ['Ambessa', 'Ekko', "K'Sante", 'Lucian', 'Mel', 'Rell', 'Senna',
     'Caitlyn', 'Diana', 'Graves', 'Leona', 'Neeko', 'Twisted Fate', 'Varus', 'Vi'];
@@ -46,12 +52,14 @@ const DIVERSITY = ['Ambessa', 'Ekko', "K'Sante", 'Lucian', 'Mel', 'Rell', 'Senna
 // Classes vêm dos dados oficiais da Riot (precisa de internet). "Jungler" usa a lista da rota JG.
 const CLASS_TAGS = { Tanque: 'Tank', ADC: 'Marksman', Suporte: 'Support', Lutador: 'Fighter', Mago: 'Mage' };
 let champTags = null;
+let champRange = null; // alcance do ataque básico, para a carta Melee
 
 async function loadTags() {
     if (champTags) return;
     const base = 'https://ddragon.leagueoflegends.com';
     const [version] = await (await fetch(base + '/api/versions.json')).json();
     const { data } = await (await fetch(`${base}/cdn/${version}/data/pt_BR/champion.json`)).json();
+    champRange = new Map(Object.values(data).map(c => [searchKey(c.id), c.stats.attackrange]));
     champTags = new Map(Object.values(data).map(c => [searchKey(c.id), c.tags]));
 }
 
@@ -82,8 +90,9 @@ function drawForCard() {
     const source = sourcePools();
     const all = [...new Set(Object.values(source).flat())];
     // São poucos: os dois times recebem a mesma lista, espalhada pelas rotas.
-    if (name === 'Diversidade') {
-        const pool = all.filter(n => DIVERSITY.includes(n) && !blocked.has(norm(n)));
+    if (name === 'Diversidade' || name === 'Só Yordles') {
+        const list = name === 'Diversidade' ? DIVERSITY : YORDLES;
+        const pool = all.filter(n => list.includes(n) && !blocked.has(norm(n)));
         const shared = [{}, {}];
         for (const team of shared) {
             for (const lane of lanes) team[lane] = [];
@@ -104,6 +113,16 @@ function drawForCard() {
     } else if (name === 'Só Campeãs') {
         const set = new Set(FEMALE.map(norm));
         filters.push(n => set.has(norm(n)), n => set.has(norm(n)));
+    } else if (name === 'Melee') {
+        if (!champRange) {
+            notify('⚠️ Não consegui carregar os dados. Verifique a internet e solte a cartinha de novo.');
+            return true;
+        }
+        // O Gnar começa à distância, apesar do alcance baixo nos dados.
+        const melee = n => n !== 'Gnar' && champRange.get(searchKey(ddId(n))) <= 325;
+        filters.push(melee, melee);
+    } else if (name === 'Espelho') {
+        filters.push(() => true, () => true);
     } else if (name === 'ABCDraft') {
         filters.push(n => letters.includes(n[0]), n => letters.includes(n[0]));
     } else if (name === 'Invasão de Yuumi') {
@@ -135,6 +154,9 @@ function drawForCard() {
             teams[t][lane] = chosen;
         }
     }
+
+    // Espelho: o segundo time copia o primeiro.
+    if (name === 'Espelho') teams[1] = { ...teams[0] };
 
     showTeams(teams, name);
     return true;
