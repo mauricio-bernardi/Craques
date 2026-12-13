@@ -48,8 +48,27 @@ const FEMALE = ['Ahri', 'Akali', 'Ambessa', 'Anivia', 'Annie', 'Ashe', 'Aurora',
     'Sejuani', 'Senna', 'Seraphine', 'Shyvana', 'Sivir', 'Sona', 'Soraka', 'Syndra', 'Taliyah', 'Tristana',
     'Vayne', 'Vex', 'Vi', 'Xayah', 'Yunara', 'Yuumi', 'Zeri', 'Zoe', 'Zyra'];
 
-const YORDLES = ['Corki', 'Gnar', 'Heimerdinger', 'Kennen', 'Kled', 'Lulu', 'Poppy', 'Rumble',
-    'Teemo', 'Tristana', 'Veigar', 'Vex', 'Ziggs'];
+// Yordles e as rotas de cada um.
+const YORDLE_LANES = {
+    'Amumu': ['JG', 'SUP'], 'Corki': ['MID', 'ADC'], 'Fizz': ['MID'], 'Gnar': ['TOP'],
+    'Heimerdinger': ['MID', 'SUP'], 'Kennen': ['TOP', 'ADC'], 'Kled': ['TOP'], 'Lulu': ['SUP'],
+    'Poppy': ['TOP', 'JG', 'SUP'], 'Rumble': ['TOP'], 'Teemo': ['TOP'], 'Tristana': ['ADC', 'MID'],
+    'Veigar': ['MID', 'SUP'], 'Vex': ['MID'], 'Ziggs': ['MID']
+};
+
+// Põe cada yordle numa das suas rotas, procurando a divisão mais equilibrada.
+function yordleTeam() {
+    let best = null, bestScore = -1;
+    for (let k = 0; k < 100; k++) {
+        const team = Object.fromEntries(lanes.map(lane => [lane, []]));
+        for (const [name, options] of shuffle(Object.entries(YORDLE_LANES))) {
+            if (!blocked.has(norm(name))) team[shuffle(options)[0]].push(name);
+        }
+        const score = lanes.reduce((sum, lane) => sum + Math.min(team[lane].length, 3), 0);
+        if (score > bestScore) [best, bestScore] = [team, score];
+    }
+    return best;
+}
 
 const REGIONS = {
     'Demacia': ['Fiora', 'Galio', 'Garen', 'Jarvan IV', 'Kayle', 'Lucian', 'Lux', 'Morgana', 'Poppy',
@@ -124,9 +143,13 @@ function drawForCard() {
     const source = sourcePools();
     const all = [...new Set(Object.values(source).flat())];
     // São poucos: os dois times recebem a mesma lista, espalhada pelas rotas.
-    if (name === 'Diversidade' || name === 'Só Yordles') {
-        const list = name === 'Diversidade' ? DIVERSITY : YORDLES;
-        const pool = all.filter(n => list.includes(n) && !blocked.has(norm(n)));
+    if (name === 'Só Yordles') {
+        showTeams([yordleTeam(), yordleTeam()], name);
+        return true;
+    }
+
+    if (name === 'Diversidade') {
+        const pool = all.filter(n => DIVERSITY.includes(n) && !blocked.has(norm(n)));
         const shared = [{}, {}];
         for (const team of shared) {
             for (const lane of lanes) team[lane] = [];
