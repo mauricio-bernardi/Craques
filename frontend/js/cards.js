@@ -310,6 +310,9 @@ function setBlockedCards(names) {
 
 // Atualiza o botão da carta e risca as bloqueadas na lista lateral.
 function paintBlockedCards() {
+    // Warmog (sozinha ou na Carta Dupla): mostra a armadura dentro da cartinha.
+    $('warmogImg').hidden = !$('cardRule').textContent.includes('Warmog');
+
     const names = blockedCards();
     const isBlocked = names.includes($('cardName').textContent);
 
@@ -396,6 +399,23 @@ function laneNote(team, r) {
     return ` [${Array.isArray(value) ? value.join(' + ') : value.replace('\n', ' ')}]`;
 }
 
+// Chuva de Warmog quando a cartinha sai.
+function rainWarmog() {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    for (let i = 0; i < 30; i++) {
+        const img = new Image();
+        const size = 28 + Math.random() * 44;
+        img.src = 'img/warmog.jpg';
+        img.alt = '';
+        img.className = 'warmog-drop';
+        img.style.cssText = `left:${Math.random() * 95}vw;width:${size}px;height:${size}px;` +
+            `animation-delay:${Math.random() * 1.2}s;animation-duration:${1.8 + Math.random() * 1.5}s`;
+        img.addEventListener('animationend', () => img.remove());
+        document.body.append(img);
+    }
+}
+
 // Sorteia uma cartinha (diferente da anterior), mostra o efeito e refaz os campeões.
 function applyCard() {
     const previous = $('cardName').textContent;
@@ -417,6 +437,7 @@ function applyCard() {
     paintBlockedCards();
     if (name === 'Feitiço Maluco') activeCard.roles = [drawSpells(), drawSpells()];
     draw();
+    if ($('cardRule').textContent.includes('Warmog')) rainWarmog();
 }
 
 loadTags().catch(() => {});
