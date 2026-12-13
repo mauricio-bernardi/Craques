@@ -13,7 +13,8 @@ const CARDS = [
     ['Todos de TP', 'Todos devem usar Teleporte.'],
     ['Sem Flash', 'Todos jogam sem Flash.'],
     ['Guerra de Classes', '{time1}: só {classe1}. {time2}: só {classe2}.'],
-    ['Só Campeãs', 'Só pode campeão feminino.']
+    ['Só Campeãs', 'Só pode campeão feminino.'],
+    ['Campeões Negros', 'Só pode campeão negro.']
 ];
 
 // Classes da "Guerra de Classes": cada time sorteia a sua, e pode repetir.
@@ -38,6 +39,8 @@ const FEMALE = ['Ahri', 'Akali', 'Ambessa', 'Anivia', 'Annie', 'Ashe', 'Aurora',
     'Nilah', 'Orianna', 'Poppy', 'Qiyana', 'Quinn', "Rek'Sai", 'Rell', 'Renata Glasc', 'Riven', 'Samira',
     'Sejuani', 'Senna', 'Seraphine', 'Shyvana', 'Sivir', 'Sona', 'Soraka', 'Syndra', 'Taliyah', 'Tristana',
     'Vayne', 'Vex', 'Vi', 'Xayah', 'Yunara', 'Yuumi', 'Zeri', 'Zoe', 'Zyra'];
+
+const BLACK = ['Ambessa', 'Ekko', "K'Sante", 'Lucian', 'Mel', 'Rell', 'Senna'];
 
 // Classes vêm dos dados oficiais da Riot (precisa de internet). "Jungler" usa a lista da rota JG.
 const CLASS_TAGS = { Tanque: 'Tank', ADC: 'Marksman', Suporte: 'Support', Lutador: 'Fighter', Mago: 'Mage' };
@@ -99,6 +102,18 @@ function drawForCard() {
     // Na Guerra de Classes saem 10 por time (2 por rota); nas demais, 15.
     const perLane = name === 'Guerra de Classes' ? 2 : 3;
 
+    // São poucos: os dois times recebem a mesma lista, espalhada pelas rotas.
+    if (name === 'Campeões Negros') {
+        const pool = all.filter(n => BLACK.includes(n) && !blocked.has(norm(n)));
+        const shared = [{}, {}];
+        for (const team of shared) {
+            for (const lane of lanes) team[lane] = [];
+            shuffle(pool).forEach((n, k) => team[lanes[k % 5]].push(n));
+        }
+        showTeams(shared, name);
+        return true;
+    }
+
     const teams = [{}, {}];
     const used = excludedNames();
     for (const lane of lanes) teams[0][lane] = [], teams[1][lane] = [];
@@ -120,12 +135,33 @@ function drawForCard() {
         }
     }
 
+    showTeams(teams, name);
+    return true;
+}
+
+function showTeams(teams, name) {
     last = teams;
     selected = [new Set(), new Set()];
     registered = false;
     render();
     notify(`✅ Campeões sorteados pela cartinha: ${name}.`);
-    return true;
+}
+
+// Sorteia uma cartinha (diferente da anterior), mostra o efeito e refaz os campeões.
+function applyCard() {
+    const previous = $('cardName').textContent;
+    const [name, effect] = shuffle(CARDS.filter(c => c[0] !== previous))[0];
+    const classes = [];
+    const letters = name === 'ABCDraft' ? drawLetters() : [];
+
+    clearCard();
+    $('cardName').textContent = name;
+    $('cardRule').textContent = cardText(effect, classes) +
+        (letters.length ? ` Letras: ${letters.join(', ')}.` : '');
+    activeCard = { name, classes, letters };
+    // Auto-Fill: cada time tem os jogadores embaralhados entre as cinco rotas.
+    if (name === 'Modo Auto-Fill') activeCard.roles = playerTeams.map(team => shuffle(team));
+    draw();
 }
 
 loadTags().catch(() => {});
@@ -169,20 +205,14 @@ function dropCard() {
         // Os times podem ter mudado durante a animação.
         if (!board.classList.contains('veiled') || spinning) return;
 
-        const [name, effect] = shuffle(CARDS)[0];
-        $('cardName').textContent = name;
-        const classes = [];
-        const letters = name === 'ABCDraft' ? drawLetters() : [];
-        $('cardRule').textContent = cardText(effect, classes) +
-            (letters.length ? ` Letras: ${letters.join(', ')}.` : '');
-        activeCard = { name, classes, letters };
-        // Auto-Fill: cada time tem os jogadores embaralhados entre as cinco rotas.
-        if (name === 'Modo Auto-Fill') activeCard.roles = playerTeams.map(team => shuffle(team));
-
         board.classList.remove('veiled');
         board.classList.add('opened');
-        draw();
+        applyCard();
     }, 450);
 }
 
 $('dropCard').addEventListener('click', dropCard);
+
+$('redrawCard').addEventListener('click', () => {
+    if (!spinning && $('board').classList.contains('opened')) applyCard();
+});
