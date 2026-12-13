@@ -212,7 +212,7 @@ function revealTeams(filled, teams, doneMsg) {
     updateResultButtons();
     setPlayersOpen(false);
     $('board').classList.remove('done');
-    activeCard = null;
+    clearCard();
     $('board').classList.remove('opened');
     $('board').classList.add('spinning', 'veiled');
 
@@ -286,7 +286,7 @@ $('clearPlayers').addEventListener('click', () => {
     playerTeams = null;
     matchSaved = false;
     $('board').classList.remove('veiled', 'opened');
-    activeCard = null;
+    clearCard();
     $('pteamList1').replaceChildren();
     $('pteamList2').replaceChildren();
     updateResultButtons();

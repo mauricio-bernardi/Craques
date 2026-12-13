@@ -8,7 +8,7 @@ const CARDS = [
     ['Draft Invertido', 'Cada time monta a composição do outro.'],
     ['Inimigo da Natureza', 'Proibido fazer dragões.'],
     ['Invasão de Yuumi', 'O suporte joga de Yuumi.'],
-    ['Modo Auto-Fill', 'Rotas sorteadas.'],
+    ['Modo Auto-Fill', 'Rotas sorteadas: veja o nome de cada um ao lado da lane.'],
     ['Inversão de Rotas', 'TOP troca com ADC e MID com SUP.'],
     ['Todos de TP', 'Todos devem usar Teleporte.'],
     ['Sem Flash', 'Todos jogam sem Flash.'],
@@ -130,6 +130,28 @@ function drawForCard() {
 
 loadTags().catch(() => {});
 
+// Nomes dos jogadores ao lado da lane (azul à esquerda, vermelho à direita).
+function showRoles(tag, r) {
+    if (!activeCard?.roles) return;
+
+    const [blue, red] = activeCard.roles.map((team, i) => {
+        const el = document.createElement('span');
+        el.className = 'lane-player ' + (i ? 'red' : 'blue');
+        el.textContent = el.title = team[r];
+        return el;
+    });
+
+    tag.classList.add('has-players');
+    tag.prepend(blue);
+    tag.append(red);
+}
+
+function clearCard() {
+    activeCard = null;
+    document.querySelectorAll('.lane-player').forEach(el => el.remove());
+    document.querySelectorAll('.lane-tag.has-players').forEach(el => el.classList.remove('has-players'));
+}
+
 let cardOpening = false;
 
 function dropCard() {
@@ -154,6 +176,8 @@ function dropCard() {
         $('cardRule').textContent = cardText(effect, classes) +
             (letters.length ? ` Letras: ${letters.join(', ')}.` : '');
         activeCard = { name, classes, letters };
+        // Auto-Fill: cada time tem os jogadores embaralhados entre as cinco rotas.
+        if (name === 'Modo Auto-Fill') activeCard.roles = playerTeams.map(team => shuffle(team));
 
         board.classList.remove('veiled');
         board.classList.add('opened');

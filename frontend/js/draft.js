@@ -173,6 +173,7 @@ function render() {
         const tag = document.createElement('span');
         tag.className = 'lane-tag';
         tag.textContent = lane;
+        showRoles(tag, r);
 
         row.append(groups[0], tag, groups[1]);
         frag.append(row);
