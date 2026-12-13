@@ -496,3 +496,16 @@ $('blockCard').addEventListener('click', () => {
 
 $('clearPlayers').addEventListener('click', () => setBlockedCards([]));
 paintBlockedCards();
+
+// Tira só a cartinha: os jogadores, os times e as cartas bloqueadas continuam.
+$('removeCard').addEventListener('click', () => {
+    const board = $('board');
+    if (spinning || !board.classList.contains('opened')) return;
+
+    clearCard();
+    $('cardName').textContent = '';
+    $('cardRule').textContent = '';
+    board.classList.remove('opened');
+    board.classList.add('veiled');
+    draw(); // volta ao sorteio normal de campeões
+});
