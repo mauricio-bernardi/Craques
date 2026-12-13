@@ -135,6 +135,16 @@
             <div class="lane-board" id="results"></div>
         </section>
 
+        <!-- Lista lateral das cartinhas -->
+        <button class="card-tab" id="cardListToggle" type="button" aria-expanded="false" aria-controls="cardPanel">Cartinhas</button>
+        <aside class="card-panel" id="cardPanel" aria-label="Como funcionam as cartinhas" inert>
+            <header>
+                <h2>Cartinhas</h2>
+                <button class="icon-btn" id="cardListClose" type="button" title="Fechar"><svg class="i"><use href="#i-x"/></svg></button>
+            </header>
+            <ul id="cardList"></ul>
+        </aside>
+
         <!-- Barra de ações fixa -->
         <div class="dock" role="toolbar" aria-label="Ações do sorteio">
             <div class="dock-main">

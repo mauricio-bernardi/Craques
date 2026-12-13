@@ -1556,3 +1556,23 @@ body[data-view=rank] .toast { bottom: 24px; }
 
 .lane-player .spell { width: 28px; height: 28px; margin: 0 2px; border-radius: 5px; vertical-align: middle; }
 @media (max-width: 900px) { .lane-player .spell { width: 22px; height: 22px; margin: 0 1px; } }
+
+/* Lista lateral das cartinhas */
+.card-tab {
+    position: fixed; right: 0; top: 42%; z-index: 30; writing-mode: vertical-rl;
+    padding: 14px 7px; border: 1px solid var(--accent); border-right: 0; border-radius: 8px 0 0 8px;
+    background: var(--surface); color: var(--accent); font: 600 13px var(--ui); cursor: pointer;
+}
+.card-panel {
+    position: fixed; top: 0; right: 0; bottom: 0; z-index: 40; width: min(320px, 88vw); box-sizing: border-box;
+    display: flex; flex-direction: column; background: var(--surface); border-left: 1px solid var(--line);
+    box-shadow: -12px 0 30px rgba(0, 0, 0, .45); transform: translateX(105%); visibility: hidden;
+    transition: transform .25s var(--ease), visibility .25s;
+}
+.card-panel.open { transform: none; visibility: visible; }
+.card-panel header { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px; border-bottom: 1px solid var(--line); }
+.card-panel h2 { margin: 0; font: 700 22px var(--display); }
+.card-panel ul { margin: 0; padding: 4px 16px 24px; list-style: none; overflow-y: auto; }
+.card-panel li { padding: 10px 0; border-bottom: 1px solid var(--line-soft); }
+.card-panel strong { display: block; margin-bottom: 3px; color: var(--accent); }
+.card-panel span { color: var(--muted); font-size: 13px; line-height: 1.45; }

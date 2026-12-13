@@ -399,3 +399,43 @@ $('dropCard').addEventListener('click', dropCard);
 $('redrawCard').addEventListener('click', () => {
     if (!spinning && $('board').classList.contains('opened')) applyCard();
 });
+
+// ---------- Lista lateral: como funciona cada cartinha ----------
+const CARD_HELP = {
+    'ABCDraft': 'O site sorteia 3 letras. Cada time recebe 10 campeões que começam com elas.',
+    'Draft Invertido': 'Cada time monta a composição que o outro vai jogar.',
+    'Invasão de Yuumi': 'O suporte dos dois times joga de Yuumi.',
+    'Modo Auto-Fill': 'O site sorteia a rota de cada jogador e mostra o nome ao lado da lane.',
+    'Inversão de Rotas': 'Use um campeão da lane onde está seu nome e jogue na posição da seta: TOP troca com ADC e MID com SUP. O jungler não muda.',
+    'Todos de TP': 'Todos levam Teleporte.',
+    'Sem Flash': 'Ninguém leva Flash.',
+    'Guerra de Classes': 'Cada time sorteia uma classe (pode repetir) e recebe 10 campeões dela.',
+    'Só Campeãs': 'Só campeões femininos.',
+    'Só Yordles': 'Só yordles. Os dois times recebem os mesmos.',
+    'Espelho': 'Os dois times recebem os mesmos campeões.',
+    'Melee': 'Só campeões corpo a corpo.',
+    'Um Só Povo': 'Cada time sorteia uma região de Runeterra e recebe 10 campeões dela.',
+    'Pé no Chão': 'Ninguém compra botas.',
+    'Feitiço Maluco': 'O site sorteia os feitiços de cada lane. O jungler sempre leva Golpear.',
+    'Diversidade': 'Só campeões negros ou LGBT+. Os dois times recebem os mesmos.'
+};
+
+$('cardList').append(...CARDS.map(([name, effect]) => {
+    const item = document.createElement('li');
+    const title = document.createElement('strong');
+    const text = document.createElement('span');
+    title.textContent = name;
+    text.textContent = CARD_HELP[name] || effect;
+    item.append(title, text);
+    return item;
+}));
+
+function setCardListOpen(open) {
+    $('cardPanel').classList.toggle('open', open);
+    $('cardPanel').inert = !open;
+    $('cardListToggle').setAttribute('aria-expanded', String(open));
+}
+
+$('cardListToggle').addEventListener('click', () => setCardListOpen(!$('cardPanel').classList.contains('open')));
+$('cardListClose').addEventListener('click', () => setCardListOpen(false));
+document.addEventListener('keydown', e => { if (e.key === 'Escape') setCardListOpen(false); });
