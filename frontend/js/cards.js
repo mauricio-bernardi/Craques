@@ -21,12 +21,18 @@ const CARDS = [
     ['Negros e Gays', 'Só pode campeão negro ou gay.']
 ];
 
-// Classes da "Guerra de Classes": cada time sorteia a sua, e pode repetir.
-const CARD_CLASSES = ['Tanque', 'ADC', 'Suporte', 'Jungler', 'Lutador', 'Mago'];
+// Classes da "Guerra de Classes": cada time sorteia a sua, e pode repetir (menos Fadinha).
+const CARD_CLASSES = ['Tanque', 'Lutador', 'Assassino', 'Mago', 'Atirador', 'Suporte', 'Suporte Fadinha'];
+
+// Suportes de cura, escudo e buff (lista feita à mão; a Riot não tem essa classe no Data Dragon).
+const FADINHAS = ['Ivern', 'Janna', 'Karma', 'Lulu', 'Milio', 'Nami', 'Renata Glasc', 'Seraphine',
+    'Sona', 'Soraka', 'Yuumi', 'Zilean'];
 
 function cardText(effect, picked, regions) {
     const pick = () => CARD_CLASSES[Math.floor(Math.random() * CARD_CLASSES.length)];
     const values = { time1: teamTitle(0), time2: teamTitle(1), classe1: pick(), classe2: pick() };
+    // Não há fadinhas para os dois times: se repetir, o segundo sorteia outra.
+    while (values.classe1 === 'Suporte Fadinha' && values.classe2 === 'Suporte Fadinha') values.classe2 = pick();
     const [regiao1, regiao2] = shuffle(Object.keys(REGIONS));
     Object.assign(values, { regiao1, regiao2 });
     if (regions) regions.push(regiao1, regiao2);
@@ -125,7 +131,8 @@ const DIVERSITY = ['Ambessa', 'Ekko', "K'Sante", 'Lucian', 'Mel', 'Rell', 'Senna
     'Caitlyn', 'Diana', 'Graves', 'Leona', 'Neeko', 'Twisted Fate', 'Varus', 'Vi'];
 
 // Classes vêm dos dados oficiais da Riot (precisa de internet). "Jungler" usa a lista da rota JG.
-const CLASS_TAGS = { Tanque: 'Tank', ADC: 'Marksman', Suporte: 'Support', Lutador: 'Fighter', Mago: 'Mage' };
+const CLASS_TAGS = { Tanque: 'Tank', Lutador: 'Fighter', Assassino: 'Assassin', Mago: 'Mage',
+    Atirador: 'Marksman', Suporte: 'Support' };
 let champTags = null;
 
 async function loadTags() {
@@ -137,10 +144,7 @@ async function loadTags() {
 }
 
 function classFilter(cls) {
-    if (cls === 'Jungler') {
-        const jungle = new Set(sourcePools().JG.map(norm));
-        return n => jungle.has(norm(n));
-    }
+    if (cls === 'Suporte Fadinha') return n => FADINHAS.includes(n);
     return n => (champTags.get(searchKey(ddId(n))) || []).includes(CLASS_TAGS[cls]);
 }
 
@@ -184,7 +188,7 @@ function drawForCard() {
     const filters = [];
 
     if (name === 'Guerra de Classes') {
-        if (!champTags && classes.some(c => c !== 'Jungler')) {
+        if (!champTags && classes.some(c => c !== 'Suporte Fadinha')) {
             notify('⚠️ Não consegui carregar as classes. Verifique a internet e solte a cartinha de novo.');
             return true;
         }
@@ -214,7 +218,10 @@ function drawForCard() {
     for (const lane of lanes) teams[0][lane] = [], teams[1][lane] = [];
 
     for (const lane of shuffle(lanes)) {
-        for (const t of shuffle([0, 1])) {
+        // Fadinhas são poucas: o time delas escolhe antes, para o outro não levar nenhuma.
+        const order = shuffle([0, 1]);
+        if (name === 'Guerra de Classes') order.sort((a, b) => (classes[b] === 'Suporte Fadinha') - (classes[a] === 'Suporte Fadinha'));
+        for (const t of order) {
             if (name === 'Invasão de Yuumi' && lane === 'SUP') {
                 teams[t][lane] = ['Yuumi'];
                 continue;
@@ -470,7 +477,7 @@ const CARD_HELP = {
     'Inversão de Rotas': 'Cada linha é a rota onde você joga, mas com campeões da rota trocada: no TOP use ADC, no ADC use TOP, no MID use SUP e no SUP use MID. O jungler não muda.',
     'Todos de TP': 'Todos levam Teleporte.',
     'Sem Flash': 'Ninguém leva Flash.',
-    'Guerra de Classes': 'Cada time sorteia uma classe (pode repetir) e recebe 10 campeões dela.',
+    'Guerra de Classes': 'Cada time sorteia uma classe (pode repetir, menos Suporte Fadinha) e recebe 10 campeões dela.',
     'Só Campeãs': 'Só campeões femininos.',
     'Só Yordles': 'Só yordles. Os dois times recebem os mesmos.',
     'Espelho': 'Os dois times recebem os mesmos campeões.',
