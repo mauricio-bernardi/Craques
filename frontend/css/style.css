@@ -1520,8 +1520,8 @@ body[data-view=rank] .toast { bottom: 24px; }
 }
 
 /* ---------- Cartinhas ---------- */
-.card-slot { display: none; flex-wrap: wrap; justify-content: center; align-items: center; gap: 14px; padding: 12px 0; }
-.card-slot img { width: min(380px, 80vw); height: auto; border-radius: 14px; box-shadow: 0 12px 34px rgba(0, 0, 0, .5); }
+.card-slot { display: none; flex-direction: column; justify-content: center; align-items: center; gap: 14px; padding: 12px 0; }
+.card-slot > img { width: min(380px, 80vw); height: auto; border-radius: 14px; box-shadow: 0 12px 34px rgba(0, 0, 0, .5); }
 .board.veiled .card-slot, .board.opened .card-slot { display: flex; }
 .board.opened .card-slot > img, .board.opened .card-slot > button, .card-result { display: none; }
 .board.opened .card-result {
