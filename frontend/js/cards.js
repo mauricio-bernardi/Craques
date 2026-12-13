@@ -18,7 +18,7 @@ const CARDS = [
     ['Melee', 'Só campeões corpo a corpo.'],
     ['Um Só Povo', '{time1}: só {regiao1}. {time2}: só {regiao2}.'],
     ['Pé no Chão', 'Ninguém compra botas.'],
-    ['Feitiço Maluco', 'Feitiços sorteados: veja ao lado de cada lane. O jungler leva Golpear.'],
+    ['Feitiço Maluco', 'Feitiços sorteados: veja ao lado de cada lane.'],
     ['Diversidade', 'Só pode campeão negro ou LGBT+.']
 ];
 
