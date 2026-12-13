@@ -1599,3 +1599,13 @@ body[data-view=rank] .toast { bottom: 24px; }
 .card-blocked p[hidden] { display: none; }
 .card-panel #cardList { flex: 1; min-height: 0; }
 .lane-tag.has-players.swapped { white-space: pre-line; line-height: 1.3; text-align: center; }
+/* Feitiços: azul à esquerda e vermelho à direita em qualquer tela. */
+.lane-tag.has-players.has-spells { grid-template-columns: auto auto auto; justify-content: center; gap: 10px; }
+.has-spells .lane-player { display: flex; gap: 3px; padding: 2px; border: 2px solid var(--blue); border-radius: 8px; }
+.has-spells .lane-player.red { border-color: var(--red); }
+.has-spells .lane-player .spell { margin: 0; }
+@media (max-width: 900px) {
+    .lane-row:has(.has-spells) { grid-template-columns: minmax(0, 1fr) 100px minmax(0, 1fr); }
+    .lane-tag.has-players.has-spells { gap: 4px; padding: 0; }
+    .has-spells .lane-player { flex-direction: column; padding: 1px; }
+}

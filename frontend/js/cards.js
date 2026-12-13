@@ -419,6 +419,7 @@ function showRoles(tag, r) {
     }
 
     tag.classList.add('has-players');
+    tag.classList.toggle('has-spells', Array.isArray(activeCard.roles[0][r]));
     tag.prepend(blue);
     tag.append(red);
 }
@@ -426,7 +427,7 @@ function showRoles(tag, r) {
 function clearCard() {
     activeCard = null;
     document.querySelectorAll('.lane-player').forEach(el => el.remove());
-    document.querySelectorAll('.lane-tag.has-players').forEach(el => el.classList.remove('has-players'));
+    document.querySelectorAll('.lane-tag.has-players').forEach(el => el.classList.remove('has-players', 'has-spells'));
     document.querySelectorAll('.lane-tag.swapped').forEach(el => {
         el.textContent = el.dataset.lane;
         el.classList.remove('swapped');
