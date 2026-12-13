@@ -7,7 +7,7 @@ const CARDS = [
     ['ABCDraft', 'Só campeões com as iniciais sorteadas.'],
     ['Draft Invertido', 'Cada time monta a composição do outro.'],
     ['Invasão de Yuumi', 'O suporte joga de Yuumi.'],
-    ['Inversão de Rotas', 'Pegue o campeão da sua linha e jogue na rota trocada.'],
+    ['Inversão de Rotas', 'Jogue na rota da sua linha com os campeões da rota trocada.'],
     ['Todos de TP', 'Todos devem usar Teleporte.'],
     ['Sem Flash', 'Todos jogam sem Flash.'],
     ['Guerra de Classes', '{time1}: só {classe1}. {time2}: só {classe2}.'],
@@ -200,7 +200,7 @@ function drawForCard() {
         filters.push(...regions.map(r => n => REGIONS[r].includes(n)));
     } else if (name === 'ABCDraft') {
         filters.push(n => letters.includes(n[0]), n => letters.includes(n[0]));
-    } else if (name === 'Invasão de Yuumi') {
+    } else if (name === 'Invasão de Yuumi' || name === 'Inversão de Rotas') {
         filters.push(() => true, () => true);
     } else {
         return false;
@@ -232,6 +232,13 @@ function drawForCard() {
 
     // Espelho: o segundo time copia o primeiro.
     if (name === 'Espelho') teams[1] = { ...teams[0] };
+
+    // Inversão: cada linha recebe os campeões da rota trocada.
+    if (name === 'Inversão de Rotas') {
+        for (const t of [0, 1]) {
+            teams[t] = Object.fromEntries(lanes.map(lane => [lane, teams[t][SWAP[lane] || lane]]));
+        }
+    }
 
     showTeams(teams, name);
     return true;
@@ -380,11 +387,8 @@ function applyCard() {
     $('cardRule').textContent = cardText(effect, classes, regions) +
         (letters.length ? ` Letras: ${letters.join(', ')}.` : '');
     activeCard = { name, classes, letters, regions };
-    // Inversão de Rotas: sorteia a linha do campeão de cada jogador.
-    if (name === 'Inversão de Rotas') {
-        activeCard.roles = playerTeams.map(team => shuffle(team).map((player, k) =>
-            SWAP[lanes[k]] ? `${player}\njoga ${SWAP[lanes[k]]}` : player));
-    }
+    // Inversão de Rotas: sorteia a rota em que cada jogador vai jogar.
+    if (name === 'Inversão de Rotas') activeCard.roles = playerTeams.map(team => shuffle(team));
     paintBlockedCards();
     if (name === 'Feitiço Maluco') activeCard.roles = [drawSpells(), drawSpells()];
     draw();
@@ -406,11 +410,11 @@ function showRoles(tag, r) {
         return el;
     });
 
-    // Inversão de Rotas: o centro da linha mostra a troca (ex.: TOP ⇄ ADC).
+    // Inversão de Rotas: o centro mostra a rota e de onde vêm os campeões.
     const lane = lanes[r];
     if (activeCard.name === 'Inversão de Rotas' && SWAP[lane]) {
         tag.dataset.lane = lane;
-        tag.textContent = `${lane} ⇄ ${SWAP[lane]}`;
+        tag.textContent = `${lane}\ncampeões ${SWAP[lane]}`;
         tag.classList.add('swapped');
     }
 
@@ -463,7 +467,7 @@ const CARD_HELP = {
     'ABCDraft': 'O site sorteia 3 letras. Cada time recebe 10 campeões que começam com elas.',
     'Draft Invertido': 'Cada time monta a composição que o outro vai jogar.',
     'Invasão de Yuumi': 'O suporte dos dois times joga de Yuumi.',
-    'Inversão de Rotas': 'Pegue o campeão da linha onde está seu nome e jogue na rota trocada: TOP com ADC e MID com SUP. O jungler não muda.',
+    'Inversão de Rotas': 'Cada linha é a rota onde você joga, mas com campeões da rota trocada: no TOP use ADC, no ADC use TOP, no MID use SUP e no SUP use MID. O jungler não muda.',
     'Todos de TP': 'Todos levam Teleporte.',
     'Sem Flash': 'Ninguém leva Flash.',
     'Guerra de Classes': 'Cada time sorteia uma classe (pode repetir) e recebe 10 campeões dela.',
@@ -518,7 +522,11 @@ $('freeAllCards').addEventListener('click', () => setBlockedCards([]));
 // Tira só a cartinha: os jogadores, os times e as cartas bloqueadas continuam.
 $('removeCard').addEventListener('click', () => {
     const board = $('board');
-    if (spinning || !board.classList.contains('opened')) return;
+    if (spinning) return;
+    if (!board.classList.contains('opened')) {
+        notify('⚠️ Nenhuma cartinha solta no momento.');
+        return;
+    }
 
     clearCard();
     $('cardName').textContent = '';
