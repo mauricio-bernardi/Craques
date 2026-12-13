@@ -246,10 +246,85 @@ function showTeams(teams, name) {
     notify(`✅ Campeões sorteados pela cartinha: ${name}.`);
 }
 
+// Baralho: nenhuma carta volta antes de todas as outras saírem.
+const deckKey = 'roleta_lol_deck';
+
+function nextCard(previous) {
+    let used = [];
+    try { used = JSON.parse(localStorage.getItem(deckKey) || '[]'); } catch (e) {}
+
+    let left = CARDS.filter(c => !used.includes(c[0]) && c[0] !== previous);
+    if (!left.length) {
+        used = [];
+        left = CARDS.filter(c => c[0] !== previous);
+    }
+
+    const card = shuffle(left.length ? left : CARDS)[0];
+    try { localStorage.setItem(deckKey, JSON.stringify([...used, card[0]])); } catch (e) {}
+    return card;
+}
+
+// ---------- Manter a tela ao recarregar ----------
+const cardKey = 'roleta_lol_card';
+let cardReady = false; // só grava depois de restaurar, para não sobrescrever
+
+function saveCard() {
+    if (!cardReady) return;
+
+    const board = $('board').classList;
+    try {
+        localStorage.setItem(cardKey, JSON.stringify({
+            teams: playerTeams,
+            veiled: board.contains('veiled'),
+            opened: board.contains('opened'),
+            card: activeCard,
+            title: $('cardName').textContent,
+            rule: $('cardRule').textContent,
+            last,
+            selected: selected.map(s => [...s]),
+            registered
+        }));
+    } catch (e) {}
+}
+
+function restoreCard() {
+    try {
+        const s = JSON.parse(localStorage.getItem(cardKey) || 'null');
+
+        // Só vale se os times ainda forem os mesmos.
+        if (s?.last && JSON.stringify(s.teams) === JSON.stringify(playerTeams)) {
+            activeCard = s.card;
+            $('cardName').textContent = s.title;
+            $('cardRule').textContent = s.rule;
+            $('board').classList.toggle('veiled', s.veiled);
+            $('board').classList.toggle('opened', s.opened);
+            last = s.last;
+            selected = s.selected.map(names => new Set(names));
+            registered = s.registered;
+            render();
+        }
+    } catch (e) {}
+
+    cardReady = true;
+    saveCard();
+}
+
+// Texto da cartinha e das lanes para o botão "Copiar resultado".
+function cardSummary() {
+    if (!activeCard) return '';
+    return `CARTINHA: ${$('cardName').textContent}\n${$('cardRule').textContent}\n\n`;
+}
+
+function laneNote(team, r) {
+    const value = activeCard?.roles?.[team][r];
+    if (!value) return '';
+    return ` [${Array.isArray(value) ? value.join(' + ') : value}]`;
+}
+
 // Sorteia uma cartinha (diferente da anterior), mostra o efeito e refaz os campeões.
 function applyCard() {
     const previous = $('cardName').textContent;
-    const [name, effect] = shuffle(CARDS.filter(c => c[0] !== previous))[0];
+    const [name, effect] = nextCard(previous);
     const classes = [];
     const letters = name === 'ABCDraft' ? drawLetters() : [];
     const regions = [];

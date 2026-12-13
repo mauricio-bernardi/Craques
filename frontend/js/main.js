@@ -27,6 +27,7 @@ updatePlayersCount();
 updateResultButtons();
 setPlayersOpen(!playerTeams);
 draw();
+restoreCard();
 refreshRanking();
 updateDataDragon();
 

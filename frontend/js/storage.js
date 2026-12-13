@@ -13,6 +13,8 @@ function save() {
             matchSaved
         }));
     } catch (e) {}
+
+    saveCard();
 }
 
 function load() {
