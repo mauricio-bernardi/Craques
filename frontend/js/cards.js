@@ -169,7 +169,7 @@ function drawForCard() {
     const { name, classes, letters, regions } = activeCard;
     const source = sourcePools();
     const all = [...new Set(Object.values(source).flat())];
-    // São poucos: os dois times recebem a mesma lista, espalhada pelas rotas.
+    // Só Yordles: os dois times recebem a mesma lista.
     if (name === 'Só Yordles') {
         showTeams([yordleTeam(), yordleTeam()], name);
         return true;
@@ -180,7 +180,7 @@ function drawForCard() {
         const shared = [{}, {}];
         for (const team of shared) {
             for (const lane of lanes) team[lane] = [];
-            shuffle(pool).forEach((n, k) => team[lanes[k % 5]].push(n));
+            shuffle(pool).slice(0, 10).forEach((n, k) => team[lanes[k % 5]].push(n));
         }
         showTeams(shared, name);
         return true;
@@ -486,7 +486,7 @@ const CARD_HELP = {
     'Um Só Povo': 'Cada time sorteia uma região de Runeterra e recebe 10 campeões dela.',
     'Pé no Chão': 'Ninguém compra botas.',
     'Feitiço Maluco': 'O site sorteia os feitiços de cada lane. O jungler sempre leva Golpear.',
-    'Negros e Gays': 'Só campeões negros ou gays (inclui lésbicas, bi e pan). Os dois times recebem os mesmos.'
+    'Negros e Gays': 'Só campeões negros ou gays (inclui lésbicas, bi e pan). Cada time recebe 10, sorteados do grupo.'
 };
 
 $('cardList').append(...CARDS.map(([name, effect]) => {
