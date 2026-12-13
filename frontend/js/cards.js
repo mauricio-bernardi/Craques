@@ -7,7 +7,6 @@ const CARDS = [
     ['ABCDraft', 'Só campeões com as iniciais sorteadas.'],
     ['Draft Invertido', 'Cada time monta a composição do outro.'],
     ['Invasão de Yuumi', 'O suporte joga de Yuumi.'],
-    ['Modo Auto-Fill', 'Rotas sorteadas: veja o nome de cada um ao lado da lane.'],
     ['Inversão de Rotas', 'Use um campeão da lane onde está seu nome e jogue na posição indicada pela seta.'],
     ['Todos de TP', 'Todos devem usar Teleporte.'],
     ['Sem Flash', 'Todos jogam sem Flash.'],
@@ -341,8 +340,6 @@ function applyCard() {
             swap[lanes[k]] ? `${player} → ${swap[lanes[k]]}` : player));
     }
     if (name === 'Feitiço Maluco') activeCard.roles = [drawSpells(), drawSpells()];
-    // Auto-Fill: cada time tem os jogadores embaralhados entre as cinco rotas.
-    if (name === 'Modo Auto-Fill') activeCard.roles = playerTeams.map(team => shuffle(team));
     draw();
 }
 
@@ -405,7 +402,6 @@ const CARD_HELP = {
     'ABCDraft': 'O site sorteia 3 letras. Cada time recebe 10 campeões que começam com elas.',
     'Draft Invertido': 'Cada time monta a composição que o outro vai jogar.',
     'Invasão de Yuumi': 'O suporte dos dois times joga de Yuumi.',
-    'Modo Auto-Fill': 'O site sorteia a rota de cada jogador e mostra o nome ao lado da lane.',
     'Inversão de Rotas': 'Use um campeão da lane onde está seu nome e jogue na posição da seta: TOP troca com ADC e MID com SUP. O jungler não muda.',
     'Todos de TP': 'Todos levam Teleporte.',
     'Sem Flash': 'Ninguém leva Flash.',
