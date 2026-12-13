@@ -16,15 +16,21 @@ const CARDS = [
     ['Só Yordles', 'Só pode campeão yordle.'],
     ['Espelho', 'Os dois times recebem os mesmos campeões.'],
     ['Melee', 'Só campeões corpo a corpo.'],
+    ['Um Só Povo', '{time1}: só {regiao1}. {time2}: só {regiao2}.'],
+    ['Pé no Chão', 'Ninguém compra botas.'],
+    ['Feitiço Maluco', 'Feitiços sorteados: veja ao lado de cada lane. O jungler leva Golpear.'],
     ['Diversidade', 'Só pode campeão negro ou LGBT+.']
 ];
 
 // Classes da "Guerra de Classes": cada time sorteia a sua, e pode repetir.
 const CARD_CLASSES = ['Tanque', 'ADC', 'Suporte', 'Jungler', 'Lutador', 'Mago'];
 
-function cardText(effect, picked) {
+function cardText(effect, picked, regions) {
     const pick = () => CARD_CLASSES[Math.floor(Math.random() * CARD_CLASSES.length)];
     const values = { time1: teamTitle(0), time2: teamTitle(1), classe1: pick(), classe2: pick() };
+    const [regiao1, regiao2] = shuffle(Object.keys(REGIONS));
+    Object.assign(values, { regiao1, regiao2 });
+    if (regions) regions.push(regiao1, regiao2);
     if (picked) picked.push(values.classe1, values.classe2);
 
     return effect.replace(/\{(\w+)\}/g, (_, key) => values[key]);
@@ -44,6 +50,34 @@ const FEMALE = ['Ahri', 'Akali', 'Ambessa', 'Anivia', 'Annie', 'Ashe', 'Aurora',
 
 const YORDLES = ['Corki', 'Gnar', 'Heimerdinger', 'Kennen', 'Kled', 'Lulu', 'Poppy', 'Rumble',
     'Teemo', 'Tristana', 'Veigar', 'Vex', 'Ziggs'];
+
+const REGIONS = {
+    'Demacia': ['Fiora', 'Galio', 'Garen', 'Jarvan IV', 'Kayle', 'Lucian', 'Lux', 'Morgana', 'Poppy',
+        'Quinn', 'Shyvana', 'Sona', 'Sylas', 'Vayne', 'Xin Zhao'],
+    'Noxus': ['Ambessa', 'Annie', 'Cassiopeia', 'Darius', 'Draven', 'Katarina', 'Kled', 'LeBlanc',
+        'Mordekaiser', 'Rell', 'Riven', 'Samira', 'Sion', 'Swain', 'Talon', 'Vladimir'],
+    'Ionia': ['Ahri', 'Akali', 'Hwei', 'Irelia', 'Ivern', 'Jhin', 'Karma', 'Kayn', 'Kennen', 'Lee Sin',
+        'Lillia', 'Master Yi', 'Rakan', 'Sett', 'Shen', 'Syndra', 'Varus', 'Wukong', 'Xayah', 'Yasuo',
+        'Yone', 'Zed'],
+    'Freljord': ['Anivia', 'Ashe', 'Aurora', 'Braum', 'Gnar', 'Gragas', 'Lissandra', 'Nunu e Willump',
+        'Olaf', 'Ornn', 'Sejuani', 'Trundle', 'Tryndamere', 'Udyr', 'Volibear'],
+    'Zaun e Piltover': ['Blitzcrank', 'Caitlyn', 'Camille', 'Dr. Mundo', 'Ekko', 'Ezreal', 'Heimerdinger',
+        'Janna', 'Jayce', 'Jinx', 'Orianna', 'Renata Glasc', 'Seraphine', 'Singed', 'Twitch', 'Urgot',
+        'Vi', 'Viktor', 'Warwick', 'Zac', 'Zeri', 'Ziggs'],
+    'Shurima': ['Akshan', 'Amumu', 'Azir', "K'Sante", 'Naafiri', 'Nasus', 'Rammus', 'Renekton', 'Sivir',
+        'Taliyah', 'Xerath'],
+    'Águas de Sentina': ['Fizz', 'Gangplank', 'Graves', 'Illaoi', 'Miss Fortune', 'Nautilus', 'Nilah',
+        'Pyke', 'Tahm Kench', 'Twisted Fate']
+};
+
+// Feitiço Maluco: dois por rota; o jungler sempre leva Golpear.
+const SPELLS = ['Flash', 'Incendiar', 'Teleporte', 'Curar', 'Barreira', 'Exaustão', 'Purificar', 'Fantasma'];
+
+function drawSpells() {
+    return lanes.map(lane => (lane === 'JG'
+        ? ['Golpear', shuffle(SPELLS)[0]]
+        : shuffle(SPELLS).slice(0, 2)).join(' + '));
+}
 
 // Campeões negros e LGBT+.
 const DIVERSITY = ['Ambessa', 'Ekko', "K'Sante", 'Lucian', 'Mel', 'Rell', 'Senna',
@@ -86,7 +120,7 @@ function drawLetters() {
 function drawForCard() {
     if (!activeCard) return false;
 
-    const { name, classes, letters } = activeCard;
+    const { name, classes, letters, regions } = activeCard;
     const source = sourcePools();
     const all = [...new Set(Object.values(source).flat())];
     // São poucos: os dois times recebem a mesma lista, espalhada pelas rotas.
@@ -123,6 +157,8 @@ function drawForCard() {
         filters.push(melee, melee);
     } else if (name === 'Espelho') {
         filters.push(() => true, () => true);
+    } else if (name === 'Um Só Povo') {
+        filters.push(...regions.map(r => n => REGIONS[r].includes(n)));
     } else if (name === 'ABCDraft') {
         filters.push(n => letters.includes(n[0]), n => letters.includes(n[0]));
     } else if (name === 'Invasão de Yuumi') {
@@ -131,8 +167,8 @@ function drawForCard() {
         return false;
     }
 
-    // Na Guerra de Classes saem 10 por time (2 por rota); nas demais, 15.
-    const perLane = name === 'Guerra de Classes' ? 2 : 3;
+    // Na Guerra de Classes e no Um Só Povo saem 10 por time (2 por rota); nas demais, 15.
+    const perLane = ['Guerra de Classes', 'Um Só Povo'].includes(name) ? 2 : 3;
 
     const teams = [{}, {}];
     const used = excludedNames();
@@ -176,12 +212,14 @@ function applyCard() {
     const [name, effect] = shuffle(CARDS.filter(c => c[0] !== previous))[0];
     const classes = [];
     const letters = name === 'ABCDraft' ? drawLetters() : [];
+    const regions = [];
 
     clearCard();
     $('cardName').textContent = name;
-    $('cardRule').textContent = cardText(effect, classes) +
+    $('cardRule').textContent = cardText(effect, classes, regions) +
         (letters.length ? ` Letras: ${letters.join(', ')}.` : '');
-    activeCard = { name, classes, letters };
+    activeCard = { name, classes, letters, regions };
+    if (name === 'Feitiço Maluco') activeCard.roles = [drawSpells(), drawSpells()];
     // Auto-Fill: cada time tem os jogadores embaralhados entre as cinco rotas.
     if (name === 'Modo Auto-Fill') activeCard.roles = playerTeams.map(team => shuffle(team));
     draw();
