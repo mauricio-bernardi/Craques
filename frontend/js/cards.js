@@ -6,7 +6,7 @@
 const CARDS = [
     ['ABCDraft', 'Só campeões com as iniciais sorteadas.'],
     ['Draft Invertido', 'Cada time monta a composição do outro.'],
-    ['Inimigo da Natureza', 'Proibido fazer dragões.'],
+    ['Inimigo da Natureza', 'Proibido fazer objetivos.'],
     ['Invasão de Yuumi', 'O suporte joga de Yuumi.'],
     ['Modo Auto-Fill', 'Rotas sorteadas: veja o nome de cada um ao lado da lane.'],
     ['Inversão de Rotas', 'TOP troca com ADC e MID com SUP.'],
