@@ -1553,3 +1553,6 @@ body[data-view=rank] .toast { bottom: 24px; }
     .lane-player { font-size: 11px; text-align: center; }
     .lane-player.blue, .lane-player.red { text-align: center; }
 }
+
+.lane-player .spell { width: 28px; height: 28px; margin: 0 2px; border-radius: 5px; vertical-align: middle; }
+@media (max-width: 900px) { .lane-player .spell { width: 22px; height: 22px; margin: 0 1px; } }

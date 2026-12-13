@@ -89,13 +89,22 @@ const REGIONS = {
         'Pyke', 'Tahm Kench', 'Twisted Fate']
 };
 
+// Ícone em img/spells/ com o nome do feitiço sem acentos.
+function spellIcon(spell) {
+    const img = new Image(28, 28);
+    img.src = `img/spells/${spell.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()}.jpg`;
+    img.alt = img.title = spell;
+    img.className = 'spell';
+    return img;
+}
+
 // Feitiço Maluco: dois por rota; o jungler sempre leva Golpear.
 const SPELLS = ['Flash', 'Incendiar', 'Teleporte', 'Curar', 'Barreira', 'Exaustão', 'Purificar', 'Fantasma'];
 
 function drawSpells() {
-    return lanes.map(lane => (lane === 'JG'
+    return lanes.map(lane => lane === 'JG'
         ? ['Golpear', shuffle(SPELLS)[0]]
-        : shuffle(SPELLS).slice(0, 2)).join(' + '));
+        : shuffle(SPELLS).slice(0, 2));
 }
 
 // Corpo a corpo (lista da categoria Melee Champion da Liquipedia).
@@ -271,7 +280,8 @@ function showRoles(tag, r) {
     const [blue, red] = activeCard.roles.map((team, i) => {
         const el = document.createElement('span');
         el.className = 'lane-player ' + (i ? 'red' : 'blue');
-        el.textContent = el.title = team[r];
+        if (Array.isArray(team[r])) el.append(...team[r].map(spellIcon));
+        else el.textContent = el.title = team[r];
         return el;
     });
 
