@@ -136,13 +136,15 @@ function classFilter(cls) {
     return n => (champTags.get(searchKey(ddId(n))) || []).includes(CLASS_TAGS[cls]);
 }
 
-// Letras sorteadas do ABCDraft: junta iniciais até haver pelo menos 40 campeões.
+// ABCDraft: sorteia 3 letras que juntas tenham pelo menos 30 campeões (15 por time).
 function drawLetters() {
     const names = [...new Set(Object.values(sourcePools()).flat())].filter(n => !blocked.has(norm(n)));
-    const letters = [];
-    for (const l of shuffle([...new Set(names.map(n => n[0]))])) {
-        letters.push(l);
-        if (names.filter(n => letters.includes(n[0])).length >= 40) break;
+    const initials = [...new Set(names.map(n => n[0]))];
+    let letters;
+
+    for (let k = 0; k < 500; k++) {
+        letters = shuffle(initials).slice(0, 3);
+        if (names.filter(n => letters.includes(n[0])).length >= 30) break;
     }
     return letters.sort();
 }
