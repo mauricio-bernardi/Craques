@@ -8,7 +8,7 @@ const CARDS = [
     ['Draft Invertido', 'Cada time monta a composição do outro.'],
     ['Invasão de Yuumi', 'O suporte joga de Yuumi.'],
     ['Modo Auto-Fill', 'Rotas sorteadas: veja o nome de cada um ao lado da lane.'],
-    ['Inversão de Rotas', 'TOP troca com ADC e MID com SUP.'],
+    ['Inversão de Rotas', 'Use um campeão da lane onde está seu nome e jogue na posição indicada pela seta.'],
     ['Todos de TP', 'Todos devem usar Teleporte.'],
     ['Sem Flash', 'Todos jogam sem Flash.'],
     ['Guerra de Classes', '{time1}: só {classe1}. {time2}: só {classe2}.'],
@@ -250,6 +250,12 @@ function applyCard() {
     $('cardRule').textContent = cardText(effect, classes, regions) +
         (letters.length ? ` Letras: ${letters.join(', ')}.` : '');
     activeCard = { name, classes, letters, regions };
+    // Inversão de Rotas: sorteia a lane do campeão; a seta diz onde o jogador joga.
+    if (name === 'Inversão de Rotas') {
+        const swap = { TOP: 'ADC', ADC: 'TOP', MID: 'SUP', SUP: 'MID' };
+        activeCard.roles = playerTeams.map(team => shuffle(team).map((player, k) =>
+            swap[lanes[k]] ? `${player} → ${swap[lanes[k]]}` : player));
+    }
     if (name === 'Feitiço Maluco') activeCard.roles = [drawSpells(), drawSpells()];
     // Auto-Fill: cada time tem os jogadores embaralhados entre as cinco rotas.
     if (name === 'Modo Auto-Fill') activeCard.roles = playerTeams.map(team => shuffle(team));
