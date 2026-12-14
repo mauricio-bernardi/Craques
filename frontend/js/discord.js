@@ -96,19 +96,19 @@ function matchMentions() {
 }
 
 // ---------- Envio ----------
-// Devolve true se o Discord aceitou. forceAsk troca o webhook salvo.
-async function sendDiscord(payload, forceAsk) {
+// Devolve true (ou a mensagem criada, com wait) se o Discord aceitou. forceAsk troca o webhook salvo.
+async function sendDiscord(payload, forceAsk, wait) {
     const url = (!forceAsk && savedWebhook()) || askWebhook();
     if (!url) return false;
 
     try {
-        const res = await fetch(url, {
+        const res = await fetch(wait ? `${url}?wait=true` : url, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             // parse vazio: nome com @everyone não marca ninguém; só os IDs listados.
             body: JSON.stringify({ username: '5x5 Craques', allowed_mentions: { parse: [] }, ...payload })
         });
-        if (res.ok) return true;
+        if (res.ok) return wait ? await res.json() : true;
         if (res.status === 401 || res.status === 404) {
             localStorage.removeItem(DISCORD_KEY);
             notify('⚠️ Webhook inválido ou apagado. Clique de novo e cole a URL nova.');
@@ -119,6 +119,23 @@ async function sendDiscord(payload, forceAsk) {
         notify('⚠️ Sem conexão com o Discord.');
     }
     return false;
+}
+
+const POLL_MINUTES = 5;
+
+// A enquete do Discord dura no mínimo 1 hora: aos 5 minutos o site anuncia o placar dos palpites.
+// Só funciona se esta aba continuar aberta.
+function closePollLater(messageId, teams) {
+    setTimeout(async () => {
+        let score = '';
+        try {
+            const res = await fetch(`${savedWebhook()}/messages/${messageId}`);
+            const { poll } = await res.json();
+            const votes = poll.answers.map(a => poll.results?.answer_counts.find(c => c.id === a.answer_id)?.count || 0);
+            score = `\n${plain(teams[0])} **${votes[0]}** × **${votes[1]}** ${plain(teams[1])}`;
+        } catch { /* sem placar: só avisa que encerrou */ }
+        await sendDiscord({ content: `⏱️ Palpites encerrados!${score}` });
+    }, POLL_MINUTES * 60 * 1000);
 }
 
 $('discord').addEventListener('click', async e => {
@@ -141,11 +158,12 @@ $('discord').addEventListener('click', async e => {
     if (await sendDiscord(payload, e.shiftKey)) {
         let text = '📨 Enviado para o Discord.';
         if (readStored('roleta_lol_discord_poll', false)) {
-            const answers = [0, 1].map(t => ({
-                poll_media: { text: ($('team' + (t + 1)).value.trim() || 'Time ' + (t + 1)).slice(0, 55) }
-            }));
-            const ok = await sendDiscord({ poll: { question: { text: 'Palpite: quem vence?' }, answers, duration: 1 } });
-            if (!ok) text = '⚠️ Partida enviada, mas a enquete falhou.';
+            const teams = [0, 1].map(t => ($('team' + (t + 1)).value.trim() || 'Time ' + (t + 1)).slice(0, 55));
+            const question = { text: `Palpite: quem vence? (vale por ${POLL_MINUTES} minutos)` };
+            const answers = teams.map(name => ({ poll_media: { text: name } }));
+            const sent = await sendDiscord({ poll: { question, answers, duration: 1 } }, false, true);
+            if (sent) closePollLater(sent.id, teams);
+            else text = '⚠️ Partida enviada, mas a enquete falhou.';
         }
         notify(text);
     }
