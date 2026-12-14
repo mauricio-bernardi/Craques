@@ -171,18 +171,21 @@ $('discord').addEventListener('click', async e => {
 });
 
 $('discordRank').addEventListener('click', async e => {
-    const top = [...stats.values()].sort((a, b) => b.rating - a.rating || b.games - a.games).slice(0, 10);
-    if (!top.length) {
+    const ranked = [...stats.values()].sort((a, b) => b.rating - a.rating || b.games - a.games);
+    // Cadastrados sem partida entram no fim, sem posição (como na aba Ranking).
+    const newcomers = roster.filter(p => !stats.has(norm(p.name))).map(p => p.name);
+    if (!ranked.length && !newcomers.length) {
         notify('⚠️ Ainda não há ranking para enviar.');
         return;
     }
 
     const medals = ['🥇', '🥈', '🥉'];
-    const lines = top.map((p, i) =>
+    const lines = ranked.map((p, i) =>
         `${medals[i] || `**${i + 1}.**`} ${plain(p.name)} · **${Math.round(p.rating)}** · ` +
-        `${p.wins}V ${p.games - p.wins}D (${Math.round(100 * p.wins / p.games)}%)`);
+        `${p.wins}V ${p.games - p.wins}D (${Math.round(100 * p.wins / p.games)}%)`)
+        .concat(newcomers.map(name => `– ${plain(name)} · sem jogos`));
 
-    if (await sendDiscord({ embeds: [{ title: '🏆 Ranking 5x5 Craques', description: lines.join('\n'), color: 0xd4af5f }] }, e.shiftKey)) {
+    if (await sendDiscord({ embeds: [{ title: '🏆 Ranking 5x5 Craques', description: lines.join('\n').slice(0, 4096), color: 0xd4af5f }] }, e.shiftKey)) {
         notify('📨 Ranking enviado para o Discord.');
     }
 });
