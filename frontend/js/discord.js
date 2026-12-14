@@ -236,15 +236,18 @@ $('discordQuiz').addEventListener('click', async e => {
     btn.disabled = true;
     try {
         const quiz = await buildQuiz();
-        const sent = await sendDiscord({
+        // O Discord não aceita arquivo e enquete na mesma mensagem: vão em duas.
+        const posted = await sendDiscord({
             content: `❓ De qual campeão é esta habilidade? A resposta sai em ${QUIZ_MINUTES} minutos.`,
+            file: { blob: quiz.blob, name: 'habilidade.png' }
+        }, e.shiftKey);
+        const sent = posted && await sendDiscord({
             poll: {
                 question: { text: 'De qual campeão é?' },
                 answers: quiz.names.map(name => ({ poll_media: { text: name } })),
                 duration: 1
-            },
-            file: { blob: quiz.blob, name: 'habilidade.png' }
-        }, e.shiftKey, true);
+            }
+        }, false, true);
         if (sent) {
             revealQuizLater(sent.id, quiz);
             notify('📨 Quiz enviado. Deixe esta aba aberta para a resposta sair.');
