@@ -355,6 +355,10 @@ begin
     where player_id = p_from
       and match_id not in (select match_id from arena_results where player_id = p_into);
 
+    if to_regclass('public.awards') is not null then
+        update awards set player_id = p_into where player_id = p_from;
+    end if;
+
     delete from players where id = p_from;
 
     insert into player_aliases (player_id, alias) values (p_into, v_from_name);
@@ -636,6 +640,49 @@ grant execute on function arena_set_puuid(text, bigint, text, text) to anon, aut
 grant execute on function arena_ingest(text, text, timestamptz, int, boolean, jsonb) to anon, authenticated;
 grant execute on function arena_set_counted(text, text, boolean) to anon, authenticated;
 grant execute on function arena_backfill_done(text, bigint) to anon, authenticated;
+
+-- ---------- Prêmios da votação: MVP, Nice try e Lesado ----------
+create table if not exists awards (
+    id        bigint generated always as identity primary key,
+    voted_at  timestamptz not null default now(),
+    category  text not null check (category in ('mvp', 'nice', 'lesado')),
+    player_id bigint not null references players (id) on delete cascade
+);
+
+alter table awards enable row level security;
+drop policy if exists "leitura publica" on awards;
+create policy "leitura publica" on awards for select to anon, authenticated using (true);
+revoke all on awards from anon, authenticated;
+grant select on awards to anon, authenticated;
+
+-- Grava o resultado de uma votação (empate: mais de um nome na categoria).
+create or replace function register_awards(p_secret text, p_mvp text[], p_nice text[], p_lesado text[])
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+    v_player bigint;
+    v_row    record;
+begin
+    perform check_secret(p_secret);
+
+    for v_row in
+        select 'mvp' as category, unnest(p_mvp) as name
+        union all select 'nice', unnest(p_nice)
+        union all select 'lesado', unnest(p_lesado)
+    loop
+        v_player := find_player(v_row.name);
+
+        if v_player is null then
+            insert into players (name) values (trim(v_row.name)) returning id into v_player;
+        end if;
+
+        insert into awards (category, player_id) values (v_row.category, v_player);
+    end loop;
+end;
+$$;
 
 -- ---------- Senha do grupo (só na primeira vez) ----------
 -- Troque TROQUE_ESTA_SENHA no editor do Supabase antes de rodar pela primeira vez.

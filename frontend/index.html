@@ -167,6 +167,7 @@
                     <svg class="i i-done"><use href="#i-check"/></svg>
                 </button>
                 <button class="btn btn-line" id="discord" type="button" title="Enviar para o Discord (Shift + clique troca o webhook)">Discord</button>
+                <button class="btn btn-line" id="voteBtn" type="button">Votação do jogo</button>
                 <button class="btn btn-line" id="discordSetup" type="button" title="Marcar jogadores e palpite">⚙</button>
             </div>
 
@@ -227,6 +228,20 @@
                     <tbody id="rankBody"></tbody>
                 </table>
                 <p class="footnote" id="rankNote"></p>
+
+                <h2 style="margin-top:32px">Prêmios da galera</h2>
+                <table class="rank">
+                    <thead>
+                        <tr>
+                            <th>Jogador</th>
+                            <th class="num">⭐ MVP</th>
+                            <th class="num">👏 Nice try</th>
+                            <th class="num">🤡 Lesado</th>
+                        </tr>
+                    </thead>
+                    <tbody id="awardBody"></tbody>
+                </table>
+                <p class="footnote" id="awardNote"></p>
             </div>
 
             <aside class="history-wrap">
@@ -524,6 +539,7 @@
     <script src="js/resenha.js?v=20261213g"></script>
     <script src="js/draft.js?v=20261213g"></script>
     <script src="js/discord.js?v=20261213p"></script>
+    <script src="js/votacao.js?v=20261214a"></script>
     <script src="js/cards.js?v=20261213g"></script>
     <script src="js/main.js?v=20261213g"></script>
 </body>
