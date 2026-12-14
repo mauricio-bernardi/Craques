@@ -54,36 +54,117 @@ function discordEmbeds() {
     return embeds;
 }
 
+// ---------- Preferências deste navegador ----------
+function readStored(key, fallback) {
+    try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; }
+}
+
+function writeStored(key, value) {
+    try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* sem armazenamento */ }
+}
+
+const discordIds = () => readStored('roleta_lol_discord_ids', {});
+
+$('discordSetup').addEventListener('click', () => {
+    $('discordIds').value = Object.entries(discordIds()).map(([name, id]) => `${name} = ${id}`).join('\n');
+    $('discordPoll').checked = readStored('roleta_lol_discord_poll', false);
+    $('discordDialog').returnValue = '';
+    $('discordDialog').showModal();
+});
+
+$('discordDialog').addEventListener('close', () => {
+    if ($('discordDialog').returnValue !== 'save') return;
+
+    const ids = {};
+    let ignored = 0;
+    for (const line of $('discordIds').value.split('\n').filter(l => l.trim())) {
+        const match = line.match(/^(.+?)\s*=\s*(\d{15,21})\s*$/);
+        if (match) ids[match[1].trim()] = match[2];
+        else ignored++;
+    }
+
+    writeStored('roleta_lol_discord_ids', ids);
+    writeStored('roleta_lol_discord_poll', $('discordPoll').checked);
+    notify(ignored ? `⚠️ ${ignored} linha(s) ignorada(s): use Nome = ID.` : '📨 Preferências do Discord salvas.');
+});
+
+// IDs de quem está na partida, comparando pelo nome oficial do jogador.
+function matchMentions() {
+    if (!playerTeams) return [];
+    const byName = new Map(Object.entries(discordIds()).map(([name, id]) => [norm(canonicalName(name)), id]));
+    return [...new Set(playerTeams.flat().map(n => byName.get(norm(canonicalName(n)))).filter(Boolean))];
+}
+
+// ---------- Envio ----------
+// Devolve true se o Discord aceitou. forceAsk troca o webhook salvo.
+async function sendDiscord(payload, forceAsk) {
+    const url = (!forceAsk && savedWebhook()) || askWebhook();
+    if (!url) return false;
+
+    try {
+        const res = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            // parse vazio: nome com @everyone não marca ninguém; só os IDs listados.
+            body: JSON.stringify({ username: '5x5 Craques', allowed_mentions: { parse: [] }, ...payload })
+        });
+        if (res.ok) return true;
+        if (res.status === 401 || res.status === 404) {
+            localStorage.removeItem(DISCORD_KEY);
+            notify('⚠️ Webhook inválido ou apagado. Clique de novo e cole a URL nova.');
+        } else {
+            notify('⚠️ O Discord recusou o envio. Tente de novo em instantes.');
+        }
+    } catch {
+        notify('⚠️ Sem conexão com o Discord.');
+    }
+    return false;
+}
+
 $('discord').addEventListener('click', async e => {
     if (!last) {
         notify('⚠️ Faça um sorteio antes de enviar.');
         return;
     }
 
-    // Shift + clique troca o webhook salvo.
-    const url = (!e.shiftKey && savedWebhook()) || askWebhook();
-    if (!url) return;
-
     const btn = $('discord');
     btn.disabled = true;
-    try {
-        const res = await fetch(url, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            // allowed_mentions vazio: nome de jogador com @everyone não marca ninguém.
-            body: JSON.stringify({ username: '5x5 Craques', embeds: discordEmbeds(), allowed_mentions: { parse: [] } })
-        });
-        if (res.status === 401 || res.status === 404) {
-            localStorage.removeItem(DISCORD_KEY);
-            notify('⚠️ Webhook inválido ou apagado. Clique de novo e cole a URL nova.');
-        } else if (!res.ok) {
-            notify('⚠️ O Discord recusou o envio. Tente de novo em instantes.');
-        } else {
-            notify('📨 Enviado para o Discord.');
+
+    const users = matchMentions();
+    const payload = { embeds: discordEmbeds() };
+    if (users.length) {
+        payload.content = users.map(id => `<@${id}>`).join(' ');
+        payload.allowed_mentions = { parse: [], users };
+    }
+
+    // Shift + clique troca o webhook salvo.
+    if (await sendDiscord(payload, e.shiftKey)) {
+        let text = '📨 Enviado para o Discord.';
+        if (readStored('roleta_lol_discord_poll', false)) {
+            const answers = [0, 1].map(t => ({
+                poll_media: { text: ($('team' + (t + 1)).value.trim() || 'Time ' + (t + 1)).slice(0, 55) }
+            }));
+            const ok = await sendDiscord({ poll: { question: { text: 'Palpite: quem vence?' }, answers, duration: 1 } });
+            if (!ok) text = '⚠️ Partida enviada, mas a enquete falhou.';
         }
-    } catch {
-        notify('⚠️ Sem conexão com o Discord.');
-    } finally {
-        btn.disabled = false;
+        notify(text);
+    }
+    btn.disabled = false;
+});
+
+$('discordRank').addEventListener('click', async e => {
+    const top = [...stats.values()].sort((a, b) => b.rating - a.rating || b.games - a.games).slice(0, 10);
+    if (!top.length) {
+        notify('⚠️ Ainda não há ranking para enviar.');
+        return;
+    }
+
+    const medals = ['🥇', '🥈', '🥉'];
+    const lines = top.map((p, i) =>
+        `${medals[i] || `**${i + 1}.**`} ${plain(p.name)} · **${Math.round(p.rating)}** · ` +
+        `${p.wins}V ${p.games - p.wins}D (${Math.round(100 * p.wins / p.games)}%)`);
+
+    if (await sendDiscord({ embeds: [{ title: '🏆 Ranking 5x5 Craques', description: lines.join('\n'), color: 0xd4af5f }] }, e.shiftKey)) {
+        notify('📨 Ranking enviado para o Discord.');
     }
 });

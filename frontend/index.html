@@ -9,7 +9,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&family=Saira+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
 
-    <link rel="stylesheet" href="css/style.css?v=20261213g">
+    <link rel="stylesheet" href="css/style.css?v=20261213l">
 </head>
 
 <body>
@@ -167,6 +167,7 @@
                     <svg class="i i-done"><use href="#i-check"/></svg>
                 </button>
                 <button class="btn btn-line" id="discord" type="button" title="Enviar para o Discord (Shift + clique troca o webhook)">Discord</button>
+                <button class="btn btn-line" id="discordSetup" type="button" title="Marcar jogadores e palpite">⚙</button>
             </div>
 
             <div class="dock-played">
@@ -209,6 +210,7 @@
 
         <div class="rank-layout">
             <div class="rank-wrap">
+                <button class="btn btn-line" id="discordRank" type="button">Enviar ranking ao Discord</button>
                 <table class="rank">
                     <thead>
                         <tr>
@@ -476,6 +478,19 @@
     </dialog>
 
     <!-- ===================== MODAL DE CONFIRMAÇÃO ===================== -->
+    <dialog class="modal" id="discordDialog" aria-labelledby="discordTitle">
+        <form method="dialog" class="discord-form">
+            <h2 id="discordTitle">Discord</h2>
+            <label for="discordIds">Marcar jogadores (um por linha: Nome = ID do Discord)</label>
+            <textarea id="discordIds" rows="10" spellcheck="false" placeholder="Fulano = 123456789012345678"></textarea>
+            <label class="discord-check"><input type="checkbox" id="discordPoll"> Abrir enquete de palpite junto da partida</label>
+            <div class="discord-actions">
+                <button class="btn btn-quiet" value="cancel">Cancelar</button>
+                <button class="btn btn-primary" value="save">Salvar</button>
+            </div>
+        </form>
+    </dialog>
+
     <dialog class="modal" id="askDialog" aria-labelledby="askTitle">
         <form class="modal-inner" id="askForm" method="dialog">
             <h2 id="askTitle"></h2>
@@ -507,7 +522,7 @@
     <script src="js/tierlist.js?v=20261213g"></script>
     <script src="js/resenha.js?v=20261213g"></script>
     <script src="js/draft.js?v=20261213g"></script>
-    <script src="js/discord.js?v=20261213k"></script>
+    <script src="js/discord.js?v=20261213l"></script>
     <script src="js/cards.js?v=20261213g"></script>
     <script src="js/main.js?v=20261213g"></script>
 </body>

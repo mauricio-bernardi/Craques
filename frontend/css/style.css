@@ -1620,3 +1620,11 @@ body[data-view=rank] .toast { bottom: 24px; }
 .rule-team.red .rule-name { color: var(--red); }
 .rule-team .rule-name { text-align: left; overflow-wrap: anywhere; }
 #cardRule .rule-team strong { font-size: 18px; line-height: 1.3; color: inherit; text-align: right; }
+/* Discord */
+#discordRank { margin-bottom: 12px; }
+.discord-form { display: flex; flex-direction: column; gap: 10px; width: min(420px, 82vw); }
+.discord-form textarea { width: 100%; box-sizing: border-box; padding: 10px; background: var(--surface); color: inherit; border: 1px solid var(--accent); border-radius: 8px; font: 13px ui-monospace, monospace; resize: vertical; }
+.discord-check { display: flex; gap: 8px; align-items: center; }
+.discord-actions { display: flex; justify-content: flex-end; gap: 8px; }
+#discordDialog .discord-form { padding: 22px; background: var(--surface); border: 1px solid var(--accent); border-radius: 14px; }
+#discordDialog h2 { margin: 0; }
