@@ -193,6 +193,7 @@ function render() {
 function formatted() {
     return cardSummary() + last.map((team, i) =>
         `${($('team' + (i + 1)).value.trim() || 'Time ' + (i + 1)).toUpperCase()}\n` +
+        (playerTeams ? `Jogadores: ${playerTeams[i].join(', ')}\n` : '') +
         lanes.map((lane, r) =>
             `${lane}${laneNote(i, r)}: ${team[lane].join(', ')}`
         ).join('\n')
