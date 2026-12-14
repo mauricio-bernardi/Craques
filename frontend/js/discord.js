@@ -18,6 +18,42 @@ function askWebhook() {
     return url;
 }
 
+// Nome com * ou _ não vira formatação no Discord.
+const plain = text => String(text).replace(/([\\*_`~|>])/g, '\\$1');
+
+// Endereço público de uma imagem do site (o Discord só baixa http/https).
+const siteImage = path => location.protocol.startsWith('http') ? { url: new URL(path, location.href).href } : undefined;
+
+// Um cartão dourado para a cartinha e um para cada time (azul e vermelho).
+function discordEmbeds() {
+    const embeds = [];
+
+    if (cardSummary()) {
+        const item = cardItem();
+        embeds.push({
+            title: `🃏 ${$('cardName').textContent}`,
+            description: $('cardRule').dataset.text.replace(/^## (.*)$/gm, '\n__**$1**__').trim(),
+            color: 0xd4af5f,
+            thumbnail: siteImage(item ? item.src : 'img/cartinha.jpg')
+        });
+    }
+
+    last.forEach((team, i) => {
+        const name = $('team' + (i + 1)).value.trim() || 'Time ' + (i + 1);
+        embeds.push({
+            title: `${i ? '🔴' : '🔵'} ${name.toUpperCase()}`,
+            description: playerTeams ? `👥 ${playerTeams[i].map(plain).join('  •  ')}` : undefined,
+            color: i ? 0xe0776c : 0x7ba6e0,
+            fields: lanes.map((lane, r) => ({
+                name: `${lane}${plain(laneNote(i, r))}`,
+                value: team[lane].join('  •  ') || '—'
+            }))
+        });
+    });
+
+    return embeds;
+}
+
 $('discord').addEventListener('click', async e => {
     if (!last) {
         notify('⚠️ Faça um sorteio antes de enviar.');
@@ -35,7 +71,7 @@ $('discord').addEventListener('click', async e => {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             // allowed_mentions vazio: nome de jogador com @everyone não marca ninguém.
-            body: JSON.stringify({ content: formatted().slice(0, 2000), allowed_mentions: { parse: [] } })
+            body: JSON.stringify({ username: '5x5 Craques', embeds: discordEmbeds(), allowed_mentions: { parse: [] } })
         });
         if (res.status === 401 || res.status === 404) {
             localStorage.removeItem(DISCORD_KEY);
