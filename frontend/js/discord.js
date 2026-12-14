@@ -32,9 +32,7 @@ function discordEmbeds() {
         const item = cardItem();
         embeds.push({
             title: `🃏 ${$('cardName').textContent}`,
-            // "##" e "###" são os títulos do Discord: única forma de aumentar a letra.
-            description: $('cardRule').dataset.text.split('\n')
-                .map(line => line.startsWith('## ') ? line : `### ${line}`).join('\n'),
+            description: $('cardRule').dataset.text.replace(/^## (.*)$/gm, '\n__**$1**__').trim(),
             color: 0xd4af5f,
             thumbnail: siteImage(item ? item.src : 'img/cartinha.jpg')
         });
@@ -44,13 +42,12 @@ function discordEmbeds() {
         const name = $('team' + (i + 1)).value.trim() || 'Time ' + (i + 1);
         embeds.push({
             title: `${i ? '🔴' : '🔵'} ${name.toUpperCase()}`,
-            description: [
-                playerTeams ? `👥 ${playerTeams[i].map(plain).join('  •  ')}` : '',
-                ...lanes.map((lane, r) => {
-                    const note = laneNote(i, r).replace(/^ \[(.*)\]$/, ' · $1');
-                    return `## ${lane}${plain(note)}\n### ${team[lane].join('  •  ') || '—'}`;
-                })
-            ].filter(Boolean).join('\n')
+            description: playerTeams ? `👥 ${playerTeams[i].map(plain).join('  •  ')}` : undefined,
+            color: i ? 0xe0776c : 0x7ba6e0,
+            fields: lanes.map((lane, r) => ({
+                name: `${lane}${plain(laneNote(i, r).replace(/^ \[(.*)\]$/, ' · $1'))}`,
+                value: team[lane].join('  •  ') || '—'
+            }))
         });
     });
 
