@@ -102,12 +102,17 @@ async function sendDiscord(payload, forceAsk, wait) {
     if (!url) return false;
 
     try {
-        const res = await fetch(wait ? `${url}?wait=true` : url, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            // parse vazio: nome com @everyone não marca ninguém; só os IDs listados.
-            body: JSON.stringify({ username: '5x5 Craques', allowed_mentions: { parse: [] }, ...payload })
-        });
+        // parse vazio: nome com @everyone não marca ninguém; só os IDs listados.
+        const { file, ...data } = payload;
+        const json = JSON.stringify({ username: '5x5 Craques', allowed_mentions: { parse: [] }, ...data });
+        let options = { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: json };
+        if (file) {
+            const form = new FormData();
+            form.append('payload_json', json);
+            form.append('files[0]', file.blob, file.name);
+            options = { method: 'POST', body: form };
+        }
+        const res = await fetch(wait ? `${url}?wait=true` : url, options);
         if (res.ok) return wait ? await res.json() : true;
         if (res.status === 401 || res.status === 404) {
             localStorage.removeItem(DISCORD_KEY);
@@ -188,4 +193,64 @@ $('discordRank').addEventListener('click', async e => {
     if (await sendDiscord({ embeds: [{ title: '🏆 Ranking 5x5 Craques', description: lines.join('\n').slice(0, 4096), color: 0xd4af5f }] }, e.shiftKey)) {
         notify('📨 Ranking enviado para o Discord.');
     }
+});
+
+// ---------- Quiz: de qual campeão é a habilidade? ----------
+const QUIZ_MINUTES = 2;
+
+async function buildQuiz() {
+    const names = shuffle([...new Set(Object.values(sourcePools()).flat())]).slice(0, 4);
+    const answer = names[Math.floor(Math.random() * names.length)];
+    const base = `https://ddragon.leagueoflegends.com/cdn/${ddVersion}`;
+
+    const id = ddId(answer);
+    const champ = (await (await fetch(`${base}/data/pt_BR/champion/${id}.json`)).json()).data[id];
+    const abilities = [
+        { key: 'Passiva', name: champ.passive.name, url: `${base}/img/passive/${champ.passive.image.full}` },
+        ...champ.spells.map((s, i) => ({ key: 'QWER'[i], name: s.name, url: `${base}/img/spell/${s.image.full}` }))
+    ];
+    const ability = abilities[Math.floor(Math.random() * abilities.length)];
+
+    // Vai como anexo: o endereço original do ícone entregaria o campeão.
+    const image = await fetch(ability.url);
+    if (!image.ok) throw Error('ícone indisponível');
+    return { names, answer, ability, blob: await image.blob() };
+}
+
+function revealQuizLater(messageId, quiz) {
+    setTimeout(async () => {
+        let score = '';
+        try {
+            const { poll } = await (await fetch(`${savedWebhook()}/messages/${messageId}`)).json();
+            const counts = poll.results?.answer_counts || [];
+            const right = poll.answers[quiz.names.indexOf(quiz.answer)].answer_id;
+            const total = counts.reduce((sum, c) => sum + c.count, 0);
+            score = `\nAcertaram ${counts.find(c => c.id === right)?.count || 0} de ${total}.`;
+        } catch { /* sem placar: só revela */ }
+        await sendDiscord({ content: `✅ Era **${quiz.answer}** (${quiz.ability.key} · ${quiz.ability.name}).${score}` });
+    }, QUIZ_MINUTES * 60 * 1000);
+}
+
+$('discordQuiz').addEventListener('click', async e => {
+    const btn = $('discordQuiz');
+    btn.disabled = true;
+    try {
+        const quiz = await buildQuiz();
+        const sent = await sendDiscord({
+            content: `❓ De qual campeão é esta habilidade? A resposta sai em ${QUIZ_MINUTES} minutos.`,
+            poll: {
+                question: { text: 'De qual campeão é?' },
+                answers: quiz.names.map(name => ({ poll_media: { text: name } })),
+                duration: 1
+            },
+            file: { blob: quiz.blob, name: 'habilidade.png' }
+        }, e.shiftKey, true);
+        if (sent) {
+            revealQuizLater(sent.id, quiz);
+            notify('📨 Quiz enviado. Deixe esta aba aberta para a resposta sair.');
+        }
+    } catch {
+        notify('⚠️ Não consegui montar o quiz. Tente de novo.');
+    }
+    btn.disabled = false;
 });
