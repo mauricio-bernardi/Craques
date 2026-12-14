@@ -3,7 +3,7 @@
 const VOTE_KEY = 'roleta_lol_votacao';
 const VOTE_MINUTES = 5;
 const AWARDS = [
-    { key: 'mvp', label: '⭐ MVP', question: 'Quem foi o MVP do jogo?' },
+    { key: 'mvp', label: '⭐ MVP', question: 'Quem foi o MVP do jogo?', winners: true },
     { key: 'nice', label: '👏 Nice try', question: 'Quem merece o Nice try?' },
     { key: 'lesado', label: '🤡 Lesado', question: 'Quem foi o Lesado do jogo?' }
 ];
@@ -22,32 +22,53 @@ function setVoteState(state) {
 }
 
 async function startVote() {
-    const names = playerTeams && !spinning ? playerTeams.flat().filter(Boolean) : [];
-    if (names.length < 2) {
+    const teams = playerTeams && !spinning ? playerTeams.map(team => team.filter(Boolean)) : [[], []];
+    if (!teams[0].length || !teams[1].length) {
         notify('⚠️ Sorteie os times com os nomes dos jogadores antes de abrir a votação.');
         return;
     }
-    if (!await ask({
-        title: 'Abrir a votação no Discord?',
-        text: `Três enquetes (MVP, Nice try e Lesado). A apuração sai em ${VOTE_MINUTES} minutos com esta aba aberta.`,
-        ok: 'Abrir votação'
-    })) return;
+    const winner = await askWinner();
+    if (winner === null) return;
 
     const polls = [];
     for (const award of AWARDS) {
         const sent = await sendDiscord({
             poll: {
                 question: { text: `${award.label} · ${award.question}` },
-                answers: names.map(name => ({ poll_media: { text: name.slice(0, 55) } })),
+                answers: teams[award.winners ? winner : 1 - winner].map(name => ({ poll_media: { text: name.slice(0, 55) } })),
                 duration: 1
             }
         }, false, true);
         if (!sent) return;
-        polls.push({ key: award.key, id: sent.id });
+        polls.push({ key: award.key, id: sent.id, names: teams[award.winners ? winner : 1 - winner] });
     }
 
-    setVoteState({ polls, names, endsAt: Date.now() + VOTE_MINUTES * 60 * 1000 });
+    setVoteState({ polls, endsAt: Date.now() + VOTE_MINUTES * 60 * 1000 });
     notify('🗳️ Votação aberta no Discord.');
+}
+
+// Pergunta qual time venceu (já marcado se o resultado foi registrado). Devolve 0, 1 ou null.
+async function askWinner() {
+    const box = document.createElement('div');
+    box.append(cell('p', `MVP sai do time vencedor; Nice try e Lesado, do perdedor. A apuração sai em ${VOTE_MINUTES} minutos com esta aba aberta.`));
+    box.append(cell('p', 'Quem venceu?'));
+    for (const t of [0, 1]) {
+        const label = document.createElement('label');
+        label.style.cssText = 'display:block;margin:6px 0;cursor:pointer';
+        const radio = document.createElement('input');
+        radio.type = 'radio';
+        radio.name = 'voteWinner';
+        radio.value = t;
+        radio.checked = matchSaved && matchWinner === t + 1;
+        label.append(radio, ` ${teamTitle(t)}`);
+        box.append(label);
+    }
+
+    if (!await ask({ title: 'Abrir a votação no Discord?', text: box, ok: 'Abrir votação' })) return null;
+
+    const chosen = box.querySelector('input:checked');
+    if (!chosen) notify('⚠️ Marque o time vencedor para abrir a votação.');
+    return chosen ? Number(chosen.value) : null;
 }
 
 // Nomes mais votados de uma enquete (empate devolve todos; sem votos, ninguém).
@@ -76,7 +97,7 @@ async function countVotes() {
         const lines = [];
         for (const poll of state.polls) {
             const award = AWARDS.find(a => a.key === poll.key);
-            const result = await pollWinners(poll.id, state.names);
+            const result = await pollWinners(poll.id, poll.names || state.names);
             winners[poll.key] = result.names;
             lines.push(`${award.label}: ${result.names.length
                 ? `**${result.names.map(plain).join(', ')}** (${result.votes} ${result.votes === 1 ? 'voto' : 'votos'})`

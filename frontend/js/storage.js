@@ -10,7 +10,8 @@ function save() {
             blocked: [...blocked.values()],
             players: playerNames(),
             playerTeams,
-            matchSaved
+            matchSaved,
+            matchWinner
         }));
     } catch (e) {}
 
@@ -36,6 +37,7 @@ function load() {
         if (Array.isArray(data.playerTeams) && data.playerTeams.length === 2) {
             playerTeams = data.playerTeams;
             matchSaved = data.matchSaved === true;
+            matchWinner = data.matchWinner ?? null;
             showPlayerTeams(false);
         }
 

@@ -4,6 +4,7 @@
 let playerTeams = null;
 let spinning = false;
 let matchSaved = false;
+let matchWinner = null; // 1 ou 2, depois de registrado
 let savingMatch = false;
 
 for (let i = 0; i < 10; i++) {
@@ -265,6 +266,7 @@ async function registerResult(winner) {
         });
 
         matchSaved = true;
+        matchWinner = winner;
         save();
         notify(`🏆 Vitória de "${name}" registrada no ranking!`);
 
