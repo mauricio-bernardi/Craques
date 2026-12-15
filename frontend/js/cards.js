@@ -76,8 +76,11 @@ const YORDLE_LANES = {
     'Veigar': ['MID', 'SUP'], 'Vex': ['MID'], 'Ziggs': ['MID']
 };
 
+let pendingWarning = ''; // aviso de repetição, mostrado junto do resultado
+
 // 10 para cada time sem repetir; o que faltar para o segundo vem do primeiro.
 function splitShort(pool) {
+    if (pool.length < 20) pendingWarning = `Só há ${pool.length} campeões disponíveis para esta cartinha (com os bloqueios), então ${20 - pool.length} vão repetir entre os times.`;
     const list = shuffle(pool);
     list.push(...shuffle(list.slice(0, 10)).slice(0, Math.max(0, 20 - list.length)));
     return [list.slice(0, 10), list.slice(10, 20)];
@@ -248,6 +251,7 @@ function drawForCard() {
     // Na Guerra de Classes, Um Só Povo e ABCDraft saem 10 por time (2 por rota); nas demais, 15.
     const perLane = ['Guerra de Classes', 'Um Só Povo', 'ABCDraft'].includes(name) ? 2 : 3;
 
+    let short = false;
     const teams = [{}, {}];
     const used = excludedNames();
     for (const lane of lanes) teams[0][lane] = [], teams[1][lane] = [];
@@ -269,6 +273,7 @@ function drawForCard() {
             const chosen = [...own, ...others].slice(0, perLane);
             // Faltou campeão: completa repetindo do outro time (nunca dentro do mesmo).
             if (chosen.length < perLane) {
+                short = true;
                 const mine = new Set([...Object.values(teams[t]).flat(), ...chosen].map(norm));
                 chosen.push(...shuffle(all.filter(n => filters[t](n) && !mine.has(norm(n)) && !blocked.has(norm(n)) &&
                     !(name === 'Invasão de Yuumi' && n === 'Yuumi'))).slice(0, perLane - chosen.length));
@@ -288,6 +293,7 @@ function drawForCard() {
         }
     }
 
+    if (short && name !== 'Espelho') pendingWarning = 'Não havia campeões suficientes para esta cartinha (com os bloqueios), então alguns repetem entre os times.';
     showTeams(teams, name);
     return true;
 }
@@ -297,7 +303,8 @@ function showTeams(teams, name) {
     selected = [new Set(), new Set()];
     registered = false;
     render();
-    notify(`✅ Campeões sorteados pela cartinha: ${name}.`);
+    notify(pendingWarning ? `⚠️ ${pendingWarning}` : `✅ Campeões sorteados pela cartinha: ${name}.`);
+    pendingWarning = '';
 }
 
 // Baralho: nenhuma carta volta antes de todas as outras saírem.
