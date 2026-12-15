@@ -18,7 +18,7 @@ const voteState = () => readStored(VOTE_KEY, null);
 
 function setVoteState(state) {
     writeStored(VOTE_KEY, state);
-    $('voteBtn').textContent = state ? 'Apurar votação' : 'Votação do jogo';
+    $('voteBtn').textContent = state ? 'Apurar votação' : 'Enviar votação';
     clearTimeout(voteTimer);
     if (state) voteTimer = setTimeout(countVotes, Math.max(0, state.endsAt - Date.now()));
 }
@@ -123,8 +123,6 @@ const pendingVotes = () => readStored(PENDING_KEY, []);
 
 function setPending(list) {
     writeStored(PENDING_KEY, list);
-    $('votePending').hidden = !list.length;
-    $('votePending').textContent = `Salvar prêmios (${list.length})`;
 }
 
 // Soma no ranking tudo o que está pendente, um resultado por vez.
@@ -189,13 +187,11 @@ $('voteBtn').addEventListener('click', async () => {
     btn.disabled = true;
     const state = voteState();
 
-    if (!state) await startVote();
+    if (!state) { saveVotes(true); await startVote(); }
     else if (await ask({ title: 'Encerrar a votação agora?', text: 'Os votos até este momento serão apurados.', ok: 'Apurar' })) await countVotes();
 
     btn.disabled = false;
 });
-
-$('votePending').addEventListener('click', () => saveVotes());
 
 // Se algo ficou pendente (ex.: o banco ainda não estava pronto), tenta de novo sozinho a cada 10 minutos.
 const AUTO_SAVE_MS = 10 * 60 * 1000;
