@@ -206,11 +206,14 @@ function drawForCard() {
 
     if (name === 'Negros e Gays') {
         const pool = all.filter(n => DIVERSITY.includes(n) && !blocked.has(norm(n)));
+        // Sem repetir entre os times; só repete do outro time se o grupo acabar.
+        const list = shuffle(pool);
+        list.push(...shuffle(list.slice(0, 10)).slice(0, Math.max(0, 20 - list.length)));
         const shared = [{}, {}];
-        for (const team of shared) {
+        shared.forEach((team, t) => {
             for (const lane of lanes) team[lane] = [];
-            shuffle(pool).slice(0, 10).forEach((n, k) => team[lanes[k % 5]].push(n));
-        }
+            list.slice(t * 10, t * 10 + 10).forEach((n, k) => team[lanes[k % 5]].push(n));
+        });
         showTeams(shared, name);
         return true;
     }

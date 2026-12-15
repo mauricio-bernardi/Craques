@@ -1,6 +1,7 @@
 // Votação do jogo (MVP, Nice try e Lesado) por enquetes do Discord, com ranking de prêmios.
 
 const VOTE_KEY = 'roleta_lol_votacao';
+const PENDING_KEY = 'roleta_lol_premios'; // resultados apurados que ainda não foram salvos
 const VOTE_MINUTES = 5;
 const AWARDS = [
     { key: 'mvp', label: '⭐ MVP', question: 'Quem foi o MVP do jogo?', winners: true },
@@ -16,9 +17,9 @@ const voteState = () => readStored(VOTE_KEY, null);
 
 function setVoteState(state) {
     writeStored(VOTE_KEY, state);
-    $('voteBtn').textContent = !state ? 'Votação do jogo' : state.winners ? 'Salvar votação' : 'Apurar votação';
+    $('voteBtn').textContent = state ? 'Apurar votação' : 'Votação do jogo';
     clearTimeout(voteTimer);
-    if (state && !state.winners) voteTimer = setTimeout(countVotes, Math.max(0, state.endsAt - Date.now()));
+    if (state) voteTimer = setTimeout(countVotes, Math.max(0, state.endsAt - Date.now()));
 }
 
 async function startVote() {
@@ -89,7 +90,7 @@ async function pollWinners(messageId, names) {
 
 async function countVotes() {
     const state = voteState();
-    if (!state || state.winners || voteBusy) return;
+    if (!state || voteBusy) return;
     voteBusy = true;
 
     try {
@@ -107,9 +108,12 @@ async function countVotes() {
         if (!await sendDiscord({ embeds: [{ title: '🗳️ Resultado da votação', description: lines.join('\n'), color: 0xd4af5f }] })) return;
 
         const voted = Object.values(winners).some(list => list.length);
-        setVoteState(voted ? { winners } : null);
-        if (voted && adminSecret) await saveVotes();
-        else if (voted) notify('🗳️ Resultado enviado. Clique em "Salvar votação" para somar no ranking.');
+        // Resultado anunciado: a votação já fica livre, mesmo que salvar falhe.
+        setVoteState(null);
+        if (voted) {
+            setPending([...pendingVotes(), winners]);
+            await saveVotes();
+        }
     } catch {
         clearTimeout(voteTimer);
         if (await ask({
@@ -123,21 +127,30 @@ async function countVotes() {
     }
 }
 
-async function saveVotes() {
-    const state = voteState();
-    if (!state?.winners) return;
+const pendingVotes = () => readStored(PENDING_KEY, []);
 
+function setPending(list) {
+    writeStored(PENDING_KEY, list);
+    $('votePending').hidden = !list.length;
+    $('votePending').textContent = `Salvar prêmios (${list.length})`;
+}
+
+// Soma no ranking tudo o que está pendente, um resultado por vez.
+async function saveVotes() {
     try {
-        await rpc('register_awards', {
-            p_mvp: state.winners.mvp || [],
-            p_nice: state.winners.nice || [],
-            p_lesado: state.winners.lesado || []
-        });
-        setVoteState(null);
+        while (pendingVotes().length) {
+            const [winners, ...rest] = pendingVotes();
+            await rpc('register_awards', {
+                p_mvp: winners.mvp || [],
+                p_nice: winners.nice || [],
+                p_lesado: winners.lesado || []
+            });
+            setPending(rest);
+        }
         notify('🏅 Votação somada no ranking de prêmios.');
         await renderAwards();
     } catch (err) {
-        notify('⚠️ Não foi possível salvar: ' + err.message);
+        notify('⚠️ Não salvou no ranking: ' + err.message);
     }
 }
 
@@ -175,13 +188,19 @@ $('voteBtn').addEventListener('click', async () => {
     const state = voteState();
 
     if (!state) await startVote();
-    else if (state.winners) await saveVotes();
     else if (await ask({ title: 'Encerrar a votação agora?', text: 'Os votos até este momento serão apurados.', ok: 'Apurar' })) await countVotes();
 
     btn.disabled = false;
 });
 
+$('votePending').addEventListener('click', saveVotes);
 $('refreshRank').addEventListener('click', renderAwards);
 
+const old = voteState();
+if (old?.winners) {
+    writeStored(PENDING_KEY, [...pendingVotes(), old.winners]);
+    writeStored(VOTE_KEY, null);
+}
+setPending(pendingVotes());
 setVoteState(voteState());
 renderAwards();
