@@ -76,15 +76,20 @@ const YORDLE_LANES = {
     'Veigar': ['MID', 'SUP'], 'Vex': ['MID'], 'Ziggs': ['MID']
 };
 
+// 10 para cada time sem repetir; o que faltar para o segundo vem do primeiro.
+function splitShort(pool) {
+    const list = shuffle(pool);
+    list.push(...shuffle(list.slice(0, 10)).slice(0, Math.max(0, 20 - list.length)));
+    return [list.slice(0, 10), list.slice(10, 20)];
+}
+
 // Põe cada yordle numa das suas rotas, procurando a divisão mais equilibrada.
-function yordleTeam() {
+function yordleTeam(names) {
     let best = null, bestScore = -1;
     for (let k = 0; k < 100; k++) {
         const team = Object.fromEntries(lanes.map(lane => [lane, []]));
-        for (const [name, options] of shuffle(Object.entries(YORDLE_LANES))) {
-            if (!blocked.has(norm(name))) team[shuffle(options)[0]].push(name);
-        }
-        const score = lanes.reduce((sum, lane) => sum + Math.min(team[lane].length, 3), 0);
+        for (const name of shuffle(names)) team[shuffle(YORDLE_LANES[name])[0]].push(name);
+        const score = lanes.reduce((sum, lane) => sum + Math.min(team[lane].length, 2), 0);
         if (score > bestScore) [best, bestScore] = [team, score];
     }
     return best;
@@ -198,21 +203,18 @@ function drawForCard() {
     const { name, classes, letters, regions } = activeCard;
     const source = sourcePools();
     const all = [...new Set(Object.values(source).flat())];
-    // Só Yordles: os dois times recebem a mesma lista.
     if (name === 'Só Yordles') {
-        showTeams([yordleTeam(), yordleTeam()], name);
+        const pool = Object.keys(YORDLE_LANES).filter(n => !blocked.has(norm(n)));
+        showTeams(splitShort(pool).map(yordleTeam), name);
         return true;
     }
 
     if (name === 'Negros e Gays') {
         const pool = all.filter(n => DIVERSITY.includes(n) && !blocked.has(norm(n)));
-        // Sem repetir entre os times; só repete do outro time se o grupo acabar.
-        const list = shuffle(pool);
-        list.push(...shuffle(list.slice(0, 10)).slice(0, Math.max(0, 20 - list.length)));
-        const shared = [{}, {}];
-        shared.forEach((team, t) => {
-            for (const lane of lanes) team[lane] = [];
-            list.slice(t * 10, t * 10 + 10).forEach((n, k) => team[lanes[k % 5]].push(n));
+        const shared = splitShort(pool).map(list => {
+            const team = Object.fromEntries(lanes.map(lane => [lane, []]));
+            list.forEach((n, k) => team[lanes[k % 5]].push(n));
+            return team;
         });
         showTeams(shared, name);
         return true;
@@ -265,6 +267,12 @@ function drawForCard() {
             const own = shuffle(source[lane].filter(ok));
             const others = shuffle(all.filter(n => ok(n) && !own.includes(n)));
             const chosen = [...own, ...others].slice(0, perLane);
+            // Faltou campeão: completa repetindo do outro time (nunca dentro do mesmo).
+            if (chosen.length < perLane) {
+                const mine = new Set([...Object.values(teams[t]).flat(), ...chosen].map(norm));
+                chosen.push(...shuffle(all.filter(n => filters[t](n) && !mine.has(norm(n)) && !blocked.has(norm(n)) &&
+                    !(name === 'Invasão de Yuumi' && n === 'Yuumi'))).slice(0, perLane - chosen.length));
+            }
             chosen.forEach(n => used.add(norm(n)));
             teams[t][lane] = chosen;
         }
@@ -585,7 +593,7 @@ const CARD_HELP = {
     'Sem Flash': 'Ninguém leva Flash.',
     'Guerra de Classes': 'Cada time sorteia uma classe (pode repetir, menos Suporte Fadinha) e recebe 10 campeões dela.',
     'Só Campeãs': 'Só campeões femininos.',
-    'Só Yordles': 'Só yordles. Os dois times recebem os mesmos.',
+    'Só Yordles': 'Só yordles, 10 por time. Só repete o que faltar.',
     'Espelho': 'Os dois times recebem os mesmos campeões.',
     'Melee': 'Só campeões corpo a corpo.',
     'Um Só Povo': 'Cada time sorteia uma região de Runeterra e recebe 10 campeões dela.',
