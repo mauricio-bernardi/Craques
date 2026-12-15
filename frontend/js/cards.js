@@ -80,7 +80,7 @@ let pendingWarning = ''; // aviso de repetição, mostrado junto do resultado
 
 // 10 para cada time sem repetir; o que faltar para o segundo vem do primeiro.
 function splitShort(pool) {
-    if (pool.length < 20) pendingWarning = `Só há ${pool.length} campeões disponíveis para esta cartinha (com os bloqueios), então ${20 - pool.length} vão repetir entre os times.`;
+    if (pool.length < 20) pendingWarning = `Só há ${pool.length} campeões disponíveis para esta cartinha (com os bloqueios), então ${20 - pool.length} ${pool.length === 19 ? 'vai repetir' : 'vão repetir'} entre os times.`;
     const list = shuffle(pool);
     list.push(...shuffle(list.slice(0, 10)).slice(0, Math.max(0, 20 - list.length)));
     return [list.slice(0, 10), list.slice(10, 20)];
