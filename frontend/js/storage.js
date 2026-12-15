@@ -11,7 +11,8 @@ function save() {
             players: playerNames(),
             playerTeams,
             matchSaved,
-            matchWinner
+            matchWinner,
+            matchId
         }));
     } catch (e) {}
 
@@ -38,6 +39,7 @@ function load() {
             playerTeams = data.playerTeams;
             matchSaved = data.matchSaved === true;
             matchWinner = data.matchWinner ?? null;
+            matchId = data.matchId ?? null;
             showPlayerTeams(false);
         }
 

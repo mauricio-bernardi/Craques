@@ -649,6 +649,9 @@ create table if not exists awards (
     player_id bigint not null references players (id) on delete cascade
 );
 
+-- Partida da votação: uma votação por partida (excluir a partida apaga os prêmios dela).
+alter table awards add column if not exists match_id bigint references matches (id) on delete cascade;
+
 alter table awards enable row level security;
 drop policy if exists "leitura publica" on awards;
 create policy "leitura publica" on awards for select to anon, authenticated using (true);
@@ -656,7 +659,9 @@ revoke all on awards from anon, authenticated;
 grant select on awards to anon, authenticated;
 
 -- Grava o resultado de uma votação (empate: mais de um nome na categoria).
-create or replace function register_awards(p_secret text, p_mvp text[], p_nice text[], p_lesado text[])
+drop function if exists register_awards(text, text[], text[], text[]);
+
+create or replace function register_awards(p_secret text, p_match bigint, p_mvp text[], p_nice text[], p_lesado text[])
 returns void
 language plpgsql
 security definer
@@ -667,6 +672,10 @@ declare
     v_row    record;
 begin
     perform check_secret(p_secret);
+
+    if exists (select 1 from awards where match_id = p_match) then
+        raise exception 'a votação desta partida já foi salva';
+    end if;
 
     for v_row in
         select 'mvp' as category, unnest(p_mvp) as name
@@ -679,7 +688,7 @@ begin
             insert into players (name) values (trim(v_row.name)) returning id into v_player;
         end if;
 
-        insert into awards (category, player_id) values (v_row.category, v_player);
+        insert into awards (match_id, category, player_id) values (p_match, v_row.category, v_player);
     end loop;
 end;
 $$;

@@ -2,6 +2,7 @@
 
 const VOTE_KEY = 'roleta_lol_votacao';
 const PENDING_KEY = 'roleta_lol_premios'; // resultados apurados que ainda não foram salvos
+const VOTED_KEY = 'roleta_lol_votada'; // última partida que já teve votação
 const VOTE_MINUTES = 5;
 const AWARDS = [
     { key: 'mvp', label: '⭐ MVP', question: 'Quem foi o MVP do jogo?', winners: true },
@@ -23,13 +24,24 @@ function setVoteState(state) {
 }
 
 async function startVote() {
-    const teams = playerTeams && !spinning ? playerTeams.map(team => team.filter(Boolean)) : [[], []];
-    if (!teams[0].length || !teams[1].length) {
-        notify('⚠️ Sorteie os times com os nomes dos jogadores antes de abrir a votação.');
+    // Uma votação por partida registrada; a próxima partida registrada libera outra.
+    if (!playerTeams || spinning || !matchSaved || !matchId) {
+        notify('⚠️ Primeiro registre o resultado da partida no botão "Venceu".');
         return;
     }
-    const winner = await askWinner();
-    if (winner === null) return;
+    if (readStored(VOTED_KEY, null) === matchId) {
+        notify('⚠️ Essa partida já teve votação. Registre a próxima para liberar.');
+        return;
+    }
+
+    const match = matchId;
+    const winner = matchWinner - 1;
+    const teams = playerTeams.map(team => team.filter(Boolean));
+    if (!await ask({
+        title: `Abrir a votação? Venceu ${teamTitle(winner)}`,
+        text: `MVP sai do time vencedor; Nice try e Lesado, do perdedor. A apuração sai em ${VOTE_MINUTES} minutos com esta aba aberta.`,
+        ok: 'Abrir votação'
+    })) return;
 
     const polls = [];
     for (const award of AWARDS) {
@@ -44,32 +56,9 @@ async function startVote() {
         polls.push({ key: award.key, id: sent.id, names: teams[award.winners ? winner : 1 - winner] });
     }
 
-    setVoteState({ polls, endsAt: Date.now() + VOTE_MINUTES * 60 * 1000 });
+    writeStored(VOTED_KEY, match);
+    setVoteState({ polls, match, endsAt: Date.now() + VOTE_MINUTES * 60 * 1000 });
     notify('🗳️ Votação aberta no Discord.');
-}
-
-// Pergunta qual time venceu (já marcado se o resultado foi registrado). Devolve 0, 1 ou null.
-async function askWinner() {
-    const box = document.createElement('div');
-    box.append(cell('p', `MVP sai do time vencedor; Nice try e Lesado, do perdedor. A apuração sai em ${VOTE_MINUTES} minutos com esta aba aberta.`));
-    box.append(cell('p', 'Quem venceu?'));
-    for (const t of [0, 1]) {
-        const label = document.createElement('label');
-        label.style.cssText = 'display:block;margin:6px 0;cursor:pointer';
-        const radio = document.createElement('input');
-        radio.type = 'radio';
-        radio.name = 'voteWinner';
-        radio.value = t;
-        radio.checked = matchSaved && matchWinner === t + 1;
-        label.append(radio, ` ${teamTitle(t)}`);
-        box.append(label);
-    }
-
-    if (!await ask({ title: 'Abrir a votação no Discord?', text: box, ok: 'Abrir votação' })) return null;
-
-    const chosen = box.querySelector('input:checked');
-    if (!chosen) notify('⚠️ Marque o time vencedor para abrir a votação.');
-    return chosen ? Number(chosen.value) : null;
 }
 
 // Nomes mais votados de uma enquete (empate devolve todos; sem votos, ninguém).
@@ -111,7 +100,7 @@ async function countVotes() {
         // Resultado anunciado: a votação já fica livre, mesmo que salvar falhe.
         setVoteState(null);
         if (voted) {
-            setPending([...pendingVotes(), winners]);
+            setPending([...pendingVotes(), { ...winners, match: state.match }]);
             await saveVotes();
         }
     } catch {
@@ -121,7 +110,10 @@ async function countVotes() {
             text: 'Tente de novo em instantes. Se as enquetes foram apagadas, descarte esta votação.',
             ok: 'Descartar votação',
             danger: true
-        })) setVoteState(null);
+        })) {
+            writeStored(VOTED_KEY, null); // descartada: a partida pode ser votada de novo
+            setVoteState(null);
+        }
     } finally {
         voteBusy = false;
     }
@@ -141,6 +133,7 @@ async function saveVotes() {
         while (pendingVotes().length) {
             const [winners, ...rest] = pendingVotes();
             await rpc('register_awards', {
+                p_match: winners.match ?? null,
                 p_mvp: winners.mvp || [],
                 p_nice: winners.nice || [],
                 p_lesado: winners.lesado || []
@@ -150,6 +143,8 @@ async function saveVotes() {
         notify('🏅 Votação somada no ranking de prêmios.');
         await renderAwards();
     } catch (err) {
+        // Outro navegador já salvou esta partida: tira da fila.
+        if (/já foi salva/i.test(err.message)) setPending(pendingVotes().slice(1));
         notify('⚠️ Não salvou no ranking: ' + err.message);
     }
 }

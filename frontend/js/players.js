@@ -5,6 +5,7 @@ let playerTeams = null;
 let spinning = false;
 let matchSaved = false;
 let matchWinner = null; // 1 ou 2, depois de registrado
+let matchId = null; // id da partida no banco
 let savingMatch = false;
 
 for (let i = 0; i < 10; i++) {
@@ -259,7 +260,7 @@ async function registerResult(winner) {
     updateResultButtons();
 
     try {
-        await rpc('register_match', {
+        const id = await rpc('register_match', {
             p_team1: playerTeams[0],
             p_team2: playerTeams[1],
             p_winner: winner
@@ -267,6 +268,7 @@ async function registerResult(winner) {
 
         matchSaved = true;
         matchWinner = winner;
+        matchId = id;
         save();
         notify(`🏆 Vitória de "${name}" registrada no ranking!`);
 
