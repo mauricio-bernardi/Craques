@@ -355,6 +355,13 @@ begin
     where player_id = p_from
       and match_id not in (select match_id from arena_results where player_id = p_into);
 
+    -- O Discord do cadastro que sai passa para o que fica (se este ainda não tiver um).
+    with moved as (
+        update players set discord_id = null where id = p_from and discord_id is not null returning discord_id
+    )
+    update players set discord_id = (select discord_id from moved)
+    where id = p_into and discord_id is null and exists (select 1 from moved);
+
     if to_regclass('public.awards') is not null then
         update awards set player_id = p_into where player_id = p_from;
     end if;
@@ -640,6 +647,43 @@ grant execute on function arena_set_puuid(text, bigint, text, text) to anon, aut
 grant execute on function arena_ingest(text, text, timestamptz, int, boolean, jsonb) to anon, authenticated;
 grant execute on function arena_set_counted(text, text, boolean) to anon, authenticated;
 grant execute on function arena_backfill_done(text, bigint) to anon, authenticated;
+
+-- ---------- Discord de cada jogador (para marcar na partida e, no futuro, para um bot) ----------
+alter table players add column if not exists discord_id text;
+alter table players drop constraint if exists players_discord_id_check;
+alter table players add constraint players_discord_id_check check (discord_id is null or discord_id ~ '^[0-9]{15,21}$');
+create unique index if not exists players_discord_id_key on players (discord_id);
+
+-- Liga (ou, com texto vazio, desliga) o ID do Discord de um jogador.
+create or replace function set_player_discord(p_secret text, p_player_id bigint, p_discord_id text)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+    v_id text := nullif(trim(p_discord_id), '');
+begin
+    perform check_secret(p_secret);
+
+    if v_id is not null and v_id !~ '^[0-9]{15,21}$' then
+        raise exception 'o ID do Discord tem só números (de 15 a 21 dígitos)';
+    end if;
+
+    if v_id is not null and exists (select 1 from players where discord_id = v_id and id <> p_player_id) then
+        raise exception 'esse Discord já está ligado a outro jogador';
+    end if;
+
+    update players set discord_id = v_id where id = p_player_id;
+
+    if not found then
+        raise exception 'jogador não encontrado';
+    end if;
+end;
+$$;
+
+revoke execute on function set_player_discord(text, bigint, text) from public;
+grant execute on function set_player_discord(text, bigint, text) to anon, authenticated;
 
 -- ---------- Prêmios da votação: MVP, Nice try e Lesado ----------
 create table if not exists awards (

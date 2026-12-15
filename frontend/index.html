@@ -25,6 +25,7 @@
         <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5"/><path d="M12 7.6v.2"/></symbol>
         <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
         <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.4-5.7"/><path d="M20 4v5h-5"/></symbol>
+        <symbol id="i-discord" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M16 12v1.5a2.5 2.5 0 0 0 5 0V12a9 9 0 1 0-3.5 7.1"/></symbol>
         <symbol id="i-pencil" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="m13.5 6.5 4 4"/></symbol>
         <symbol id="i-merge" viewBox="0 0 24 24"><circle cx="6" cy="5.5" r="2.2"/><circle cx="6" cy="18.5" r="2.2"/><circle cx="18" cy="12" r="2.2"/><path d="M6 7.7v8.6"/><path d="M6 7.7c0 3.3 3 4.3 9.8 4.3"/></symbol>
         <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16"/><path d="M10 11v6M14 11v6"/><path d="m6 7 1 13h10l1-13"/><path d="M9 7V4h6v3"/></symbol>
@@ -169,7 +170,7 @@
                 <button class="btn btn-line" id="discord" type="button" title="Enviar para o Discord (Shift + clique troca o webhook)">Discord</button>
                 <button class="btn btn-line" id="voteBtn" type="button">Votação do jogo</button>
                 <button class="btn btn-line" id="votePending" type="button" hidden>Salvar prêmios</button>
-                <button class="btn btn-line" id="discordSetup" type="button" title="Marcar jogadores e palpite">⚙</button>
+                <button class="btn btn-line" id="discordSetup" type="button" title="Enquete de palpite">⚙</button>
             </div>
 
             <div class="dock-played">
@@ -497,8 +498,6 @@
     <dialog class="modal" id="discordDialog" aria-labelledby="discordTitle">
         <form method="dialog" class="discord-form">
             <h2 id="discordTitle">Discord</h2>
-            <label for="discordIds">Marcar jogadores (um por linha: Nome = ID do Discord)</label>
-            <textarea id="discordIds" rows="10" spellcheck="false" placeholder="Fulano = 123456789012345678"></textarea>
             <label class="discord-check"><input type="checkbox" id="discordPoll"> Abrir enquete de palpite junto da partida (encerra em 5 min, com esta aba aberta)</label>
             <div class="discord-actions">
                 <button class="btn btn-quiet" value="cancel">Cancelar</button>
@@ -529,7 +528,7 @@
     <script src="js/storage.js?v=20261214e"></script>
     <script src="js/pool.js?v=20261213g"></script>
     <script src="js/api.js?v=20261213g"></script>
-    <script src="js/roster.js?v=20261213g"></script>
+    <script src="js/roster.js?v=20261215h"></script>
     <script src="js/admin.js?v=20261213g"></script>
     <script src="js/rating.js?v=20261213g"></script>
     <script src="js/players.js?v=20261214e"></script>
@@ -538,7 +537,7 @@
     <script src="js/tierlist.js?v=20261213g"></script>
     <script src="js/resenha.js?v=20261213g"></script>
     <script src="js/draft.js?v=20261213g"></script>
-    <script src="js/discord.js?v=20261215a"></script>
+    <script src="js/discord.js?v=20261215h"></script>
     <script src="js/votacao.js?v=20261214e"></script>
     <script src="js/cards.js?v=20261215g"></script>
     <script src="js/main.js?v=20261213g"></script>

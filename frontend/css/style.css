@@ -1157,6 +1157,7 @@ dialog.closing::backdrop { animation: fade .16s ease reverse both; }
 
 .roster-actions { display: flex; gap: 2px; grid-column: 2; grid-row: 1; }
 .roster-actions .icon-btn { width: 32px; min-width: 32px; height: 32px; padding: 0; }
+.roster-actions .icon-btn.on { color: var(--accent, #5865f2); }
 .roster-actions .icon-btn .i { width: 16px; height: 16px; }
 
 .aliases { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }

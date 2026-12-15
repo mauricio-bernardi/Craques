@@ -123,10 +123,10 @@ function readPlayerInput(text) {
 
 // ---------- Dados ----------
 async function fetchRoster() {
-    const [players, aliases] = await Promise.all([
-        api('players?select=id,name,opgg_url&order=name.asc&limit=1000'),
-        api('player_aliases?select=id,player_id,alias&order=alias.asc&limit=5000')
-    ]);
+    // Se o banco ainda não tem a coluna do Discord, volta para a consulta antiga.
+    const players = await api('players?select=id,name,opgg_url,discord_id&order=name.asc&limit=1000')
+        .catch(() => api('players?select=id,name,opgg_url&order=name.asc&limit=1000'));
+    const aliases = await api('player_aliases?select=id,player_id,alias&order=alias.asc&limit=5000');
 
     const byId = new Map(players.map(p => [p.id, { ...p, aliases: [] }]));
 
@@ -269,7 +269,7 @@ function rosterRow(p) {
     }
 
     const summary = s ? `${Math.round(s.rating)}, ${s.games} jogo${s.games === 1 ? '' : 's'}` : 'sem jogos';
-    info.append(title, cell('small', summary + (p.opgg_url ? '' : ', sem op.gg')));
+    info.append(title, cell('small', summary + (p.opgg_url ? '' : ', sem op.gg') + (p.discord_id ? ', Discord ligado' : '')));
 
     // Apelidos.
     const aliases = document.createElement('div');
@@ -325,7 +325,11 @@ function rosterRow(p) {
     const merge = iconButton('merge', 'Juntar com outro jogador (mesma pessoa cadastrada duas vezes)');
     merge.addEventListener('click', () => mergePlayer(p));
 
-    actions.append(edit, merge);
+    const discord = iconButton('discord', p.discord_id ? 'Trocar ou tirar o Discord deste jogador' : 'Ligar o Discord a este jogador');
+    discord.classList.toggle('on', Boolean(p.discord_id));
+    discord.addEventListener('click', () => linkDiscord(p));
+
+    actions.append(edit, discord, merge);
 
     if (!s) {
         const del = iconButton('trash', 'Excluir (só para quem ainda não jogou)', 'danger');
@@ -366,6 +370,36 @@ async function editPlayer(p) {
         : `✏️ ${p.name} agora é ${input.name}.`;
 
     rosterAction('update_player', { p_player_id: p.id, p_new_name: input.name, p_opgg_url: url }, msg);
+}
+
+// Aceita o ID puro ou a menção colada (<@123...>). Vazio tira a ligação.
+async function linkDiscord(p) {
+    const text = await ask({
+        title: `Discord de ${p.name}`,
+        text: 'Cole o ID do Discord (no Discord: Configurações > Avançado > Modo desenvolvedor; depois clique no perfil e em Copiar ID do usuário). Deixe vazio para tirar.',
+        input: { value: p.discord_id || '', placeholder: '123456789012345678' },
+        ok: 'Salvar'
+    });
+
+    if (text === null) return;
+
+    const id = text.replace(/[<@!>\s]/g, '');
+
+    if (id && !/^\d{15,21}$/.test(id)) {
+        rosterStatus('⚠️ O ID do Discord tem só números (de 15 a 21 dígitos).');
+        return;
+    }
+
+    if (id === (p.discord_id || '')) return;
+
+    const owner = id && roster.find(x => x.discord_id === id && x !== p);
+    if (owner) {
+        rosterStatus(`⚠️ Esse Discord já está ligado a ${owner.name}.`);
+        return;
+    }
+
+    rosterAction('set_player_discord', { p_player_id: p.id, p_discord_id: id },
+        id ? `🔗 Discord de ${p.name} ligado.` : `Discord de ${p.name} removido.`);
 }
 
 async function mergePlayer(p) {

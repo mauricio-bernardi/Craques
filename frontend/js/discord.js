@@ -63,10 +63,7 @@ function writeStored(key, value) {
     try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* sem armazenamento */ }
 }
 
-const discordIds = () => readStored('roleta_lol_discord_ids', {});
-
 $('discordSetup').addEventListener('click', () => {
-    $('discordIds').value = Object.entries(discordIds()).map(([name, id]) => `${name} = ${id}`).join('\n');
     $('discordPoll').checked = readStored('roleta_lol_discord_poll', false);
     $('discordDialog').returnValue = '';
     $('discordDialog').showModal();
@@ -75,24 +72,14 @@ $('discordSetup').addEventListener('click', () => {
 $('discordDialog').addEventListener('close', () => {
     if ($('discordDialog').returnValue !== 'save') return;
 
-    const ids = {};
-    let ignored = 0;
-    for (const line of $('discordIds').value.split('\n').filter(l => l.trim())) {
-        const match = line.match(/^(.+?)\s*=\s*(\d{15,21})\s*$/);
-        if (match) ids[match[1].trim()] = match[2];
-        else ignored++;
-    }
-
-    writeStored('roleta_lol_discord_ids', ids);
     writeStored('roleta_lol_discord_poll', $('discordPoll').checked);
-    notify(ignored ? `⚠️ ${ignored} linha(s) ignorada(s): use Nome = ID.` : '📨 Preferências do Discord salvas.');
+    notify('📨 Preferências do Discord salvas.');
 });
 
-// IDs de quem está na partida, comparando pelo nome oficial do jogador.
+// IDs de quem está na partida: vêm do Discord ligado a cada jogador no cadastro.
 function matchMentions() {
     if (!playerTeams) return [];
-    const byName = new Map(Object.entries(discordIds()).map(([name, id]) => [norm(canonicalName(name)), id]));
-    return [...new Set(playerTeams.flat().map(n => byName.get(norm(canonicalName(n)))).filter(Boolean))];
+    return [...new Set(playerTeams.flat().map(n => findPlayer(n)?.discord_id).filter(Boolean))];
 }
 
 // ---------- Envio ----------
