@@ -128,7 +128,12 @@ function setPending(list) {
 }
 
 // Soma no ranking tudo o que está pendente, um resultado por vez.
-async function saveVotes() {
+let saving = false;
+
+async function saveVotes(auto) {
+    if (saving || !pendingVotes().length) return;
+    if (auto && !adminSecret) return; // sozinho nunca abre o pedido de senha
+    saving = true;
     try {
         while (pendingVotes().length) {
             const [winners, ...rest] = pendingVotes();
@@ -145,7 +150,9 @@ async function saveVotes() {
     } catch (err) {
         // Outro navegador já salvou esta partida: tira da fila.
         if (/já foi salva/i.test(err.message)) setPending(pendingVotes().slice(1));
-        notify('⚠️ Não salvou no ranking: ' + err.message);
+        if (!auto) notify('⚠️ Não salvou no ranking: ' + err.message);
+    } finally {
+        saving = false;
     }
 }
 
@@ -188,7 +195,11 @@ $('voteBtn').addEventListener('click', async () => {
     btn.disabled = false;
 });
 
-$('votePending').addEventListener('click', saveVotes);
+$('votePending').addEventListener('click', () => saveVotes());
+
+// Se algo ficou pendente (ex.: o banco ainda não estava pronto), tenta de novo sozinho a cada 10 minutos.
+const AUTO_SAVE_MS = 10 * 60 * 1000;
+setInterval(() => saveVotes(true), AUTO_SAVE_MS);
 $('refreshRank').addEventListener('click', renderAwards);
 
 const old = voteState();
@@ -198,4 +209,5 @@ if (old?.winners) {
 }
 setPending(pendingVotes());
 setVoteState(voteState());
+setTimeout(() => saveVotes(true), 5000);
 renderAwards();
