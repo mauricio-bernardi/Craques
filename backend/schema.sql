@@ -39,6 +39,9 @@ create table if not exists matches (
     winner    int not null check (winner in (1, 2))   -- 1 = Time Azul, 2 = Time Vermelho
 );
 
+-- Cartinha usada na partida (texto livre; vazio nas partidas antigas).
+alter table matches add column if not exists card text;
+
 create table if not exists match_players (
     match_id  bigint not null references matches (id) on delete cascade,
     player_id bigint not null references players (id) on delete cascade,
@@ -61,7 +64,8 @@ select m.id,
        m.played_at,
        m.winner,
        array_agg(p.name order by p.name) filter (where mp.team = 1) as team1,
-       array_agg(p.name order by p.name) filter (where mp.team = 2) as team2
+       array_agg(p.name order by p.name) filter (where mp.team = 2) as team2,
+       m.card
 from matches m
 join match_players mp on mp.match_id = m.id
 join players p on p.id = mp.player_id
@@ -124,12 +128,15 @@ drop function if exists register_match(text, text[], text[], int);
 
 -- Registra uma partida. Cada nome é procurado pelo nome oficial e pelos apelidos;
 -- quem não for encontrado vira um jogador novo. Sem data, usa o momento atual.
+drop function if exists register_match(text, text[], text[], int, timestamptz);
+
 create or replace function register_match(
     p_secret    text,
     p_team1     text[],
     p_team2     text[],
     p_winner    int,
-    p_played_at timestamptz default null
+    p_played_at timestamptz default null,
+    p_card      text default null
 )
 returns bigint
 language plpgsql
@@ -156,7 +163,7 @@ begin
         raise exception 'a data da partida está no futuro';
     end if;
 
-    insert into matches (winner, played_at) values (p_winner, coalesce(p_played_at, now()))
+    insert into matches (winner, played_at, card) values (p_winner, coalesce(p_played_at, now()), nullif(left(trim(p_card), 80), ''))
     returning id into v_match;
 
     for v_team in 1..2 loop
@@ -325,6 +332,7 @@ set search_path = public
 as $$
 declare
     v_from_name text;
+    v_discord   text;
 begin
     perform check_secret(p_secret);
 
@@ -354,6 +362,15 @@ begin
     update arena_results set player_id = p_into
     where player_id = p_from
       and match_id not in (select match_id from arena_results where player_id = p_into);
+
+    -- O Discord do cadastro que sai passa para o que fica (se este ainda não tiver um).
+    select discord_id into v_discord from players where id = p_from;
+    update players set discord_id = null where id = p_from;
+    update players set discord_id = v_discord where id = p_into and discord_id is null;
+
+    if to_regclass('public.awards') is not null then
+        update awards set player_id = p_into where player_id = p_from;
+    end if;
 
     delete from players where id = p_from;
 
@@ -385,7 +402,7 @@ begin
 end;
 $$;
 
-revoke execute on function register_match(text, text[], text[], int, timestamptz) from public;
+revoke execute on function register_match(text, text[], text[], int, timestamptz, text) from public;
 revoke execute on function delete_match(text, bigint) from public;
 revoke execute on function verify_secret(text) from public;
 revoke execute on function add_player(text, text, text) from public;
@@ -395,7 +412,7 @@ revoke execute on function update_player(text, bigint, text, text) from public;
 revoke execute on function merge_players(text, bigint, bigint) from public;
 revoke execute on function delete_player(text, bigint) from public;
 
-grant execute on function register_match(text, text[], text[], int, timestamptz) to anon, authenticated;
+grant execute on function register_match(text, text[], text[], int, timestamptz, text) to anon, authenticated;
 grant execute on function delete_match(text, bigint) to anon, authenticated;
 grant execute on function verify_secret(text) to anon, authenticated;
 grant execute on function add_player(text, text, text) to anon, authenticated;
@@ -636,6 +653,95 @@ grant execute on function arena_set_puuid(text, bigint, text, text) to anon, aut
 grant execute on function arena_ingest(text, text, timestamptz, int, boolean, jsonb) to anon, authenticated;
 grant execute on function arena_set_counted(text, text, boolean) to anon, authenticated;
 grant execute on function arena_backfill_done(text, bigint) to anon, authenticated;
+
+-- ---------- Discord de cada jogador (para marcar na partida e, no futuro, para um bot) ----------
+alter table players add column if not exists discord_id text;
+alter table players drop constraint if exists players_discord_id_check;
+alter table players add constraint players_discord_id_check check (discord_id is null or discord_id ~ '^[0-9]{15,21}$');
+create unique index if not exists players_discord_id_key on players (discord_id);
+
+-- Liga (ou, com texto vazio, desliga) o ID do Discord de um jogador.
+create or replace function set_player_discord(p_secret text, p_player_id bigint, p_discord_id text)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+    v_id text := nullif(trim(p_discord_id), '');
+begin
+    perform check_secret(p_secret);
+
+    if v_id is not null and v_id !~ '^[0-9]{15,21}$' then
+        raise exception 'o ID do Discord tem só números (de 15 a 21 dígitos)';
+    end if;
+
+    if v_id is not null and exists (select 1 from players where discord_id = v_id and id <> p_player_id) then
+        raise exception 'esse Discord já está ligado a outro jogador';
+    end if;
+
+    update players set discord_id = v_id where id = p_player_id;
+
+    if not found then
+        raise exception 'jogador não encontrado';
+    end if;
+end;
+$$;
+
+revoke execute on function set_player_discord(text, bigint, text) from public;
+grant execute on function set_player_discord(text, bigint, text) to anon, authenticated;
+
+-- ---------- Prêmios da votação: MVP, Nice try e Lesado ----------
+create table if not exists awards (
+    id        bigint generated always as identity primary key,
+    voted_at  timestamptz not null default now(),
+    category  text not null check (category in ('mvp', 'nice', 'lesado')),
+    player_id bigint not null references players (id) on delete cascade
+);
+
+-- Partida da votação: uma votação por partida (excluir a partida apaga os prêmios dela).
+alter table awards add column if not exists match_id bigint references matches (id) on delete cascade;
+
+alter table awards enable row level security;
+drop policy if exists "leitura publica" on awards;
+create policy "leitura publica" on awards for select to anon, authenticated using (true);
+revoke all on awards from anon, authenticated;
+grant select on awards to anon, authenticated;
+
+-- Grava o resultado de uma votação (empate: mais de um nome na categoria).
+drop function if exists register_awards(text, text[], text[], text[]);
+
+create or replace function register_awards(p_secret text, p_match bigint, p_mvp text[], p_nice text[], p_lesado text[])
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+    v_player bigint;
+    v_row    record;
+begin
+    perform check_secret(p_secret);
+
+    if exists (select 1 from awards where match_id = p_match) then
+        raise exception 'a votação desta partida já foi salva';
+    end if;
+
+    for v_row in
+        select 'mvp' as category, unnest(p_mvp) as name
+        union all select 'nice', unnest(p_nice)
+        union all select 'lesado', unnest(p_lesado)
+    loop
+        v_player := find_player(v_row.name);
+
+        if v_player is null then
+            insert into players (name) values (trim(v_row.name)) returning id into v_player;
+        end if;
+
+        insert into awards (match_id, category, player_id) values (p_match, v_row.category, v_player);
+    end loop;
+end;
+$$;
 
 -- ---------- Senha do grupo (só na primeira vez) ----------
 -- Troque TROQUE_ESTA_SENHA no editor do Supabase antes de rodar pela primeira vez.

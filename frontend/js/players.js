@@ -4,6 +4,8 @@
 let playerTeams = null;
 let spinning = false;
 let matchSaved = false;
+let matchWinner = null; // 1 ou 2, depois de registrado
+let matchId = null; // id da partida no banco
 let savingMatch = false;
 
 for (let i = 0; i < 10; i++) {
@@ -212,7 +214,9 @@ function revealTeams(filled, teams, doneMsg) {
     updateResultButtons();
     setPlayersOpen(false);
     $('board').classList.remove('done');
-    $('board').classList.add('spinning');
+    clearCard();
+    $('board').classList.remove('opened');
+    $('board').classList.add('spinning', 'veiled');
 
     let ticks = 0;
     const total = 18;
@@ -256,13 +260,21 @@ async function registerResult(winner) {
     updateResultButtons();
 
     try {
-        await rpc('register_match', {
-            p_team1: playerTeams[0],
-            p_team2: playerTeams[1],
-            p_winner: winner
-        });
+        const args = { p_team1: playerTeams[0], p_team2: playerTeams[1], p_winner: winner };
+        const card = typeof activeCard !== 'undefined' && activeCard ? $('cardName').textContent : '';
+        let id;
+
+        try {
+            id = await rpc('register_match', card ? { ...args, p_card: card } : args);
+        } catch (err) {
+            // Banco ainda sem o campo da cartinha: registra a partida sem ela.
+            if (!card || !/register_match|schema cache/i.test(err.message)) throw err;
+            id = await rpc('register_match', args);
+        }
 
         matchSaved = true;
+        matchWinner = winner;
+        matchId = id;
         save();
         notify(`🏆 Vitória de "${name}" registrada no ranking!`);
 
@@ -283,6 +295,8 @@ $('clearPlayers').addEventListener('click', () => {
 
     playerTeams = null;
     matchSaved = false;
+    $('board').classList.remove('veiled', 'opened');
+    clearCard();
     $('pteamList1').replaceChildren();
     $('pteamList2').replaceChildren();
     updateResultButtons();

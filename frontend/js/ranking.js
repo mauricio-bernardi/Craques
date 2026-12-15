@@ -103,6 +103,8 @@ function renderRanking() {
             teams.append(side);
         });
 
+        if (m.card) teams.append(cell('div', '🃏 ' + m.card, 'mcard'));
+
         const del = iconButton('trash', 'Excluir esta partida', 'admin-only danger');
         del.addEventListener('click', () => deleteMatch(m, date));
 

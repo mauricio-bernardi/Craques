@@ -7,6 +7,8 @@ let selected = [new Set(), new Set()]; // campeões jogados por time (qualquer r
 let registered = false;
 
 function draw() {
+    if (drawForCard()) return;
+
     try {
         const source = sourcePools();
 
@@ -82,6 +84,7 @@ function updateProgress() {
         selected.some(s => s.size !== PICKS_PER_TEAM);
 
     $('board').classList.toggle('registered', registered);
+    saveCard();
 
     for (let i = 0; i < 2; i++) {
         const el = $('picked' + i);
@@ -171,6 +174,7 @@ function render() {
         const tag = document.createElement('span');
         tag.className = 'lane-tag';
         tag.textContent = lane;
+        showRoles(tag, r);
 
         row.append(groups[0], tag, groups[1]);
         frag.append(row);
@@ -187,10 +191,11 @@ function render() {
 }
 
 function formatted() {
-    return last.map((team, i) =>
+    return cardSummary() + last.map((team, i) =>
         `${($('team' + (i + 1)).value.trim() || 'Time ' + (i + 1)).toUpperCase()}\n` +
-        lanes.map(lane =>
-            `${lane}: ${team[lane].join(', ')}`
+        (playerTeams ? `Jogadores: ${playerTeams[i].join(', ')}\n` : '') +
+        lanes.map((lane, r) =>
+            `${lane}${laneNote(i, r)}: ${team[lane].join(', ')}`
         ).join('\n')
     ).join('\n\n');
 }
