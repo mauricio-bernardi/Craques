@@ -325,6 +325,7 @@ set search_path = public
 as $$
 declare
     v_from_name text;
+    v_discord   text;
 begin
     perform check_secret(p_secret);
 
@@ -356,11 +357,9 @@ begin
       and match_id not in (select match_id from arena_results where player_id = p_into);
 
     -- O Discord do cadastro que sai passa para o que fica (se este ainda não tiver um).
-    with moved as (
-        update players set discord_id = null where id = p_from and discord_id is not null returning discord_id
-    )
-    update players set discord_id = (select discord_id from moved)
-    where id = p_into and discord_id is null and exists (select 1 from moved);
+    select discord_id into v_discord from players where id = p_from;
+    update players set discord_id = null where id = p_from;
+    update players set discord_id = v_discord where id = p_into and discord_id is null;
 
     if to_regclass('public.awards') is not null then
         update awards set player_id = p_into where player_id = p_from;
