@@ -152,7 +152,7 @@ const MELEE = [
 // Campeões negros e LGBT+.
 const DIVERSITY = ['Ambessa', 'Ekko', "K'Sante", 'Lucian', 'Mel', 'Rell', 'Senna',
     'Nidalee', 'Samira', 'Taliyah', 'Akshan',
-    'Caitlyn', 'Diana', 'Graves', 'Leona', 'Neeko', 'Twisted Fate', 'Varus', 'Vi', 'Milio', 'Nilah', 'Illaoi', 'Taric', 'Wukong'];
+    'Caitlyn', 'Diana', 'Graves', 'Leona', 'Neeko', 'Twisted Fate', 'Varus', 'Vi', 'Milio', 'Nilah', 'Illaoi', 'Taric', 'Wukong', 'Renata Glasc'];
 
 // Classes vêm dos dados oficiais da Riot (precisa de internet). "Jungler" usa a lista da rota JG.
 const CLASS_TAGS = { Tanque: 'Tank', Lutador: 'Fighter', Assassino: 'Assassin', Mago: 'Mage',
