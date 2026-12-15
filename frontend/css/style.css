@@ -117,12 +117,6 @@ input[type=search]::-webkit-search-cancel-button { filter: grayscale(1) brightne
 .btn-line { border-color: var(--line); color: var(--text); }
 .btn-line:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
 
-.btn-group { display: inline-flex; }
-.btn-group .btn { position: relative; }
-.btn-group .btn:focus-visible { outline-offset: -2px; z-index: 1; }
-.btn-group .btn:not(:last-child) { border-top-right-radius: 0; border-bottom-right-radius: 0; }
-.btn-group .btn:not(:first-child) { border-top-left-radius: 0; border-bottom-left-radius: 0; margin-left: -1px; }
-.btn-group .btn:hover:not(:disabled) { z-index: 1; }
 
 .btn-quiet { color: var(--muted); }
 .btn-quiet:hover:not(:disabled) { color: var(--text); background: var(--raise); }
