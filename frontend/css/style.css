@@ -726,6 +726,7 @@ table.rank { width: 100%; border-collapse: collapse; }
     opacity: .7;
 }
 
+.match-row .mcard { margin-top: 2px; color: var(--accent); font-size: 12px; }
 .match-row .mside.blue { --team: var(--blue); }
 .match-row .mside.red { --team: var(--red); }
 .match-row .mside.won { color: var(--text); }

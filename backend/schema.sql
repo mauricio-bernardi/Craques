@@ -39,6 +39,9 @@ create table if not exists matches (
     winner    int not null check (winner in (1, 2))   -- 1 = Time Azul, 2 = Time Vermelho
 );
 
+-- Cartinha usada na partida (texto livre; vazio nas partidas antigas).
+alter table matches add column if not exists card text;
+
 create table if not exists match_players (
     match_id  bigint not null references matches (id) on delete cascade,
     player_id bigint not null references players (id) on delete cascade,
@@ -61,7 +64,8 @@ select m.id,
        m.played_at,
        m.winner,
        array_agg(p.name order by p.name) filter (where mp.team = 1) as team1,
-       array_agg(p.name order by p.name) filter (where mp.team = 2) as team2
+       array_agg(p.name order by p.name) filter (where mp.team = 2) as team2,
+       m.card
 from matches m
 join match_players mp on mp.match_id = m.id
 join players p on p.id = mp.player_id
@@ -124,12 +128,15 @@ drop function if exists register_match(text, text[], text[], int);
 
 -- Registra uma partida. Cada nome é procurado pelo nome oficial e pelos apelidos;
 -- quem não for encontrado vira um jogador novo. Sem data, usa o momento atual.
+drop function if exists register_match(text, text[], text[], int, timestamptz);
+
 create or replace function register_match(
     p_secret    text,
     p_team1     text[],
     p_team2     text[],
     p_winner    int,
-    p_played_at timestamptz default null
+    p_played_at timestamptz default null,
+    p_card      text default null
 )
 returns bigint
 language plpgsql
@@ -156,7 +163,7 @@ begin
         raise exception 'a data da partida está no futuro';
     end if;
 
-    insert into matches (winner, played_at) values (p_winner, coalesce(p_played_at, now()))
+    insert into matches (winner, played_at, card) values (p_winner, coalesce(p_played_at, now()), nullif(left(trim(p_card), 80), ''))
     returning id into v_match;
 
     for v_team in 1..2 loop
@@ -395,7 +402,7 @@ begin
 end;
 $$;
 
-revoke execute on function register_match(text, text[], text[], int, timestamptz) from public;
+revoke execute on function register_match(text, text[], text[], int, timestamptz, text) from public;
 revoke execute on function delete_match(text, bigint) from public;
 revoke execute on function verify_secret(text) from public;
 revoke execute on function add_player(text, text, text) from public;
@@ -405,7 +412,7 @@ revoke execute on function update_player(text, bigint, text, text) from public;
 revoke execute on function merge_players(text, bigint, bigint) from public;
 revoke execute on function delete_player(text, bigint) from public;
 
-grant execute on function register_match(text, text[], text[], int, timestamptz) to anon, authenticated;
+grant execute on function register_match(text, text[], text[], int, timestamptz, text) to anon, authenticated;
 grant execute on function delete_match(text, bigint) to anon, authenticated;
 grant execute on function verify_secret(text) to anon, authenticated;
 grant execute on function add_player(text, text, text) to anon, authenticated;

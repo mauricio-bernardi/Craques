@@ -260,11 +260,17 @@ async function registerResult(winner) {
     updateResultButtons();
 
     try {
-        const id = await rpc('register_match', {
-            p_team1: playerTeams[0],
-            p_team2: playerTeams[1],
-            p_winner: winner
-        });
+        const args = { p_team1: playerTeams[0], p_team2: playerTeams[1], p_winner: winner };
+        const card = typeof activeCard !== 'undefined' && activeCard ? $('cardName').textContent : '';
+        let id;
+
+        try {
+            id = await rpc('register_match', card ? { ...args, p_card: card } : args);
+        } catch (err) {
+            // Banco ainda sem o campo da cartinha: registra a partida sem ela.
+            if (!card || !/register_match|schema cache/i.test(err.message)) throw err;
+            id = await rpc('register_match', args);
+        }
 
         matchSaved = true;
         matchWinner = winner;
