@@ -74,3 +74,18 @@ Registrar o resultado pelos botões do sorteio também pede a senha se o modo ad
 No ranking, o nome de quem tem op.gg cadastrado vira link para o perfil.
 
 Ao registrar uma partida, o site avisa quais nomes são desconhecidos e vão virar jogadores novos.
+
+## Bot do Discord (separar as calls)
+
+Os botões **Separar call** e **Juntar call** (aba Partida) pedem a senha do grupo e chamam a
+Edge Function do Supabase publicada como `quick-processor` (código em `backend/discord-voice/index.ts`; o nome fica em `VOICE_FUNCTION`, no `discord.js`). Ela confere a senha,
+pega o Discord de cada jogador no banco (`players.discord_id`) e move cada um para o canal de voz
+do seu time. Só dá para mover quem já está em alguma call do servidor.
+
+1. **Discord Developer Portal → New Application → Bot**: copie o token (*Reset Token*).
+2. **OAuth2 → URL Generator**: marque `bot` e a permissão **Move Members**; abra o link e adicione o bot ao servidor.
+3. Crie os canais de voz do Time 1, do Time 2 e o geral, e copie os IDs (botão direito → Copiar ID).
+4. **Supabase → Edge Functions → Deploy a new function → Via Editor**: nome `discord-voice`, cole o
+   `index.ts` e publique. Em **Details** da função, desligue **Verify JWT** (a proteção é a senha do grupo).
+5. **Edge Functions → Secrets**: crie `DISCORD_BOT_TOKEN`, `DISCORD_GUILD_ID`, `DISCORD_VOICE_TEAM1`,
+   `DISCORD_VOICE_TEAM2` e `DISCORD_VOICE_LOBBY`. O token fica só aqui, nunca no repositório (ele é público).

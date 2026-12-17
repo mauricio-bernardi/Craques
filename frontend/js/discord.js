@@ -162,6 +162,53 @@ $('discord').addEventListener('click', async e => {
     btn.disabled = false;
 });
 
+// ---------- Bot: separar/juntar as calls ----------
+// A Edge Function (Supabase) guarda o token do bot e acha o Discord de cada jogador no banco.
+// O nome é o que ficou no painel do Supabase; o código dela está em backend/discord-voice/index.ts.
+const VOICE_FUNCTION = 'quick-processor';
+async function moveVoice(action) {
+    if (!playerTeams || spinning) {
+        notify('⚠️ Monte os times antes.');
+        return;
+    }
+    if (!backendOn()) {
+        notify('⚠️ O bot precisa do banco (Supabase) configurado.');
+        return;
+    }
+    if (!await requestAdmin()) return;
+
+    const buttons = [$('voiceSplit'), $('voiceJoin')];
+    buttons.forEach(b => b.disabled = true);
+
+    try {
+        const res = await fetch(SUPABASE_URL.replace(/\/+$/, '') + '/functions/v1/' + VOICE_FUNCTION, {
+            method: 'POST',
+            headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' },
+            body: JSON.stringify({ secret: adminSecret, action, teams: playerTeams })
+        });
+        const body = await res.json().catch(() => ({}));
+
+        if (!res.ok) {
+            if (res.status === 401) exitAdmin();
+            notify('⚠️ Bot: ' + (body.error || body.message || `erro ${res.status}`));
+            return;
+        }
+
+        const parts = [`${action === 'split' ? '🔀' : '🔊'} ${body.moved.length} movido(s)`];
+        if (body.offline.length) parts.push(`fora da call: ${body.offline.join(', ')}`);
+        if (body.noId.length) parts.push(`sem Discord cadastrado: ${body.noId.join(', ')}`);
+        if (body.failed.length) parts.push(`falhou: ${body.failed.join(', ')}`);
+        notify(parts.join(' · '));
+    } catch {
+        notify('⚠️ Não foi possível falar com o bot.');
+    } finally {
+        buttons.forEach(b => b.disabled = false);
+    }
+}
+
+$('voiceSplit').addEventListener('click', () => moveVoice('split'));
+$('voiceJoin').addEventListener('click', () => moveVoice('join'));
+
 $('discordRank').addEventListener('click', async e => {
     const ranked = [...stats.values()].sort((a, b) => b.rating - a.rating || b.games - a.games);
     // Cadastrados sem partida entram no fim, sem posição (como na aba Ranking).
