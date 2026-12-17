@@ -81,11 +81,21 @@ function fillPlayerLists(teams) {
         const ol = $('pteamList' + (t + 1));
         ol.replaceChildren();
 
-        for (const name of teams[t]) {
+        teams[t].forEach((name, i) => {
             const li = document.createElement('li');
             const label = document.createElement('span');
             label.textContent = name;
             li.append(label);
+
+            if (!spinning) {
+                li.classList.add('editable');
+                li.tabIndex = 0;
+                li.title = 'Clique para trocar este jogador';
+                li.addEventListener('click', () => editPlayer(li, t, i));
+                li.addEventListener('keydown', e => {
+                    if (e.key === 'Enter') editPlayer(li, t, i);
+                });
+            }
 
             if (backendOn()) {
                 const s = playerStat(name);
@@ -95,8 +105,97 @@ function fillPlayerLists(teams) {
             }
 
             ol.append(li);
-        }
+        });
     }
+}
+
+// Troca um jogador do time sem refazer o sorteio.
+// Digitar o nome de alguém do outro time troca os dois de lado.
+function editPlayer(li, t, i) {
+    if (spinning || li.classList.contains('editing')) return;
+
+    const old = playerTeams[t][i];
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.maxLength = 30;
+    input.value = old;
+    input.autocomplete = 'off';
+    input.spellcheck = false;
+    input.setAttribute('list', 'playerSuggestions');
+    input.setAttribute('aria-label', `Trocar ${old}`);
+
+    li.classList.add('editing');
+    li.replaceChildren(input);
+    input.focus();
+    input.select();
+
+    let done = false;
+    const finish = commit => {
+        if (done) return;
+        done = true;
+        if (!commit || !replacePlayer(t, i, input.value)) fillPlayerLists(playerTeams);
+    };
+
+    input.addEventListener('click', e => e.stopPropagation());
+    input.addEventListener('keydown', e => {
+        e.stopPropagation();
+        if (e.key === 'Enter') finish(true);
+        if (e.key === 'Escape') finish(false);
+    });
+    input.addEventListener('blur', () => finish(true));
+}
+
+// Devolve true se os times mudaram (e já foram redesenhados).
+function replacePlayer(t, i, typed) {
+    const old = playerTeams[t][i];
+    const name = canonicalName(typed || '');
+
+    if (!name || norm(name) === norm(old)) return false;
+
+    const o = 1 - t;
+    const same = playerTeams[t].findIndex((n, k) => k !== i && norm(n) === norm(name));
+    const other = playerTeams[o].findIndex(n => norm(n) === norm(name));
+
+    if (same >= 0) {
+        notify(`⚠️ "${name}" já está neste time.`);
+        return false;
+    }
+
+    const renames = new Map();
+
+    if (other >= 0) {
+        // Troca de lado: os dois mudam de time.
+        playerTeams[o][other] = old;
+        playerTeams[t][i] = name;
+        renames.set(old, name).set(name, old);
+        notify(`🔁 ${old} e ${name} trocaram de time.`);
+    } else {
+        playerTeams[t][i] = name;
+        renames.set(old, name);
+
+        // Mantém a lista dos 10 nomes em dia.
+        const slot = playerNames().findIndex(n => n && norm(canonicalName(n)) === norm(old));
+        if (slot >= 0) $('player' + slot).value = name;
+        updatePlayersCount();
+        notify(`🔄 ${name} entrou no lugar de ${old}.`);
+    }
+
+    // Inversão de Rotas: a rota sorteada segue a vaga, com o jogador novo.
+    if (typeof activeCard !== 'undefined' && activeCard?.name === 'Inversão de Rotas' && activeCard.roles) {
+        activeCard.roles = activeCard.roles.map(team => team.map(n => renames.get(n) ?? n));
+        if (typeof last !== 'undefined' && last) render();
+    }
+
+    // Times diferentes = outra partida: libera o registro de novo.
+    if (matchSaved) {
+        matchSaved = false;
+        matchWinner = null;
+        matchId = null;
+    }
+
+    showPlayerTeams(false);
+    save();
+    return true;
 }
 
 function teamAvg(team) {

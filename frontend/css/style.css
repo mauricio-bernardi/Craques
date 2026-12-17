@@ -368,6 +368,20 @@ input[type=search]::-webkit-search-cancel-button { filter: grayscale(1) brightne
 
 .lineup li small { color: var(--faint); font: 600 13px var(--display); }
 
+.lineup li.editable { cursor: pointer; box-shadow: inset 0 0 0 1px transparent; transition: color .15s, box-shadow .15s; }
+.lineup li.editable:hover,
+.lineup li.editable:focus-visible { box-shadow: inset 0 0 0 1px var(--line); outline: none; }
+.lineup li.editing { padding: 0; box-shadow: inset 0 0 0 1px var(--accent); }
+.lineup li.editing input {
+    width: 150px;
+    padding: 3px 8px;
+    border: 0; border-radius: 4px;
+    background: var(--raise);
+    color: var(--text);
+    font: 500 14px var(--ui);
+    outline: none;
+}
+
 .board.spinning .lineup li { color: var(--faint); }
 
 .board.done .lineup li { animation: chip-in .38s var(--spring) both; }
